@@ -1,0 +1,160 @@
+<title>BoxTrack Catalog</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one phone-width column. Catalog opens first, four product cards; Universal Box opens an image-led requirement form. */
+:root{
+  --bg:#1d1a17; --surface:#2a2623; --surface-2:#34302b; --line:#3d3731;
+  --gold:#e0a63a; --gold-ink:#1d1a17; --fg:#f3ece2; --muted:#a79d90;
+  --brown:#b9854f; --white:#f4f1ec; --red:#c8452f;
+  --font-head:'Space Grotesk','Helvetica Neue',Arial,sans-serif;
+  --font-body:'Inter','Helvetica Neue',Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--font-body);margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.app{max-width:440px;margin:0 auto;padding-block:20px 104px}
+h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance}
+h1{font-size:28px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.back{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--fg);width:40px;height:40px;border-radius:12px;font-size:20px;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* catalog */
+.cards{display:grid;gap:14px}
+.card{display:flex;align-items:center;gap:18px;width:100%;text-align:left;appearance:none;cursor:pointer;
+  background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px;color:var(--fg);font:inherit}
+.card:active{background:var(--surface-2)}
+.card .art{flex:0 0 96px;height:80px;display:grid;place-items:center}
+.card .art svg{width:96px;height:80px}
+.card h2{font-size:19px}
+.card p{margin:2px 0 0;color:var(--muted);font-size:13px}
+
+/* form */
+.sec{margin-top:26px}
+.sec>h3{font-size:16px;display:flex;align-items:center;gap:10px}
+.sec>h3 i{font-style:normal;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--gold);color:var(--gold-ink);font:600 12px var(--font-head)}
+.hint{color:var(--muted);font-size:13px;margin:4px 0 12px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+label.f{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+input[type=number],select{width:100%;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;min-width:0}
+input[type=number]{font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:auto}
+.seg button{appearance:none;border:0;background:transparent;color:var(--muted);padding:5px 12px;font:600 12px var(--font-body);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--gold);color:var(--gold-ink)}
+.opts{display:grid;gap:10px}
+.opts.two{grid-template-columns:1fr 1fr}
+.opts.three{grid-template-columns:repeat(3,1fr)}
+.opt{appearance:none;cursor:pointer;text-align:center;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:12px 8px;color:var(--fg);font:inherit;min-width:0}
+.opt svg{width:100%;max-width:120px;height:64px;display:block;margin:0 auto 8px}
+.opt b{display:block;font:600 13px var(--font-head)}
+.opt small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+.opt[aria-pressed=true]{border-color:var(--gold);background:var(--surface-2);box-shadow:0 0 0 1px var(--gold) inset}
+.opt.wide{display:flex;align-items:center;gap:14px;text-align:left;padding:10px 14px}
+.opt.wide svg{flex:0 0 120px;margin:0;height:44px}
+.cta{margin-top:30px;width:100%;appearance:none;border:0;border-radius:14px;background:var(--gold);color:var(--gold-ink);font:600 16px var(--font-head);padding:15px;cursor:pointer}
+.result{margin-top:14px;border:1px dashed var(--line);border-radius:14px;padding:14px;color:var(--muted);font-size:13px}
+.result strong{color:var(--fg)}
+.note{margin-top:18px;font-size:12px;color:var(--muted)}
+.stub{margin-top:40px;text-align:center;color:var(--muted)}
+
+/* bottom nav */
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);
+  padding:8px max(16px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px))}
+nav div{max-width:440px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{appearance:none;border:0;background:none;color:var(--muted);font:500 12px var(--font-body);padding:6px 0;cursor:pointer;display:grid;gap:3px;justify-items:center}
+nav button[aria-current=page]{color:var(--gold)}
+nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+</style>
+
+<div class="app" id="app"></div>
+<nav><div id="nav"></div></nav>
+
+<script>
+/* ---------- illustrations (drawn here, generic) ---------- */
+var SHADES={brown:['#dfae6f','#b9854f','#9a6a3a'],white:['#fbf9f5','#e3ded5','#c8c1b5'],red:['#e8705a','#c8452f','#a23323']};
+function box(c){var s=SHADES[c]||SHADES.brown;
+  return '<svg viewBox="0 0 100 84" aria-hidden="true"><polygon points="50,6 88,24 50,42 12,24" fill="'+s[0]+'"/><polygon points="12,24 50,42 50,80 12,62" fill="'+s[1]+'"/><polygon points="88,24 50,42 50,80 88,62" fill="'+s[2]+'"/><polygon points="44,36 56,42 56,50 44,44" fill="rgba(0,0,0,.18)"/></svg>';}
+function lockBottom(){return '<svg viewBox="0 0 100 84" aria-hidden="true"><polygon points="50,30 90,46 50,64 10,46" fill="#dfae6f"/><polygon points="10,46 50,64 50,76 10,58" fill="#b9854f"/><polygon points="90,46 50,64 50,76 90,58" fill="#9a6a3a"/><polygon points="10,46 22,30 50,40 36,52" fill="#f0c88a"/><polygon points="90,46 78,30 50,40 64,52" fill="#f0c88a"/><polygon points="40,50 60,50 56,58 44,58" fill="#9a6a3a"/></svg>';}
+function paper(){return '<svg viewBox="0 0 100 84" aria-hidden="true"><polygon points="30,60 88,50 88,66 30,76" fill="#f0c88a"/><ellipse cx="30" cy="42" rx="16" ry="20" fill="#dfae6f"/><rect x="30" y="22" width="52" height="40" fill="#e9bd7c" transform="skewY(-10) translate(0 12)"/><ellipse cx="30" cy="42" rx="16" ry="20" fill="#f0c88a"/><ellipse cx="30" cy="42" rx="7" ry="9" fill="#9a6a3a"/></svg>';}
+function sheet(){return '<svg viewBox="0 0 100 84" aria-hidden="true"><polygon points="22,70 80,60 90,22 32,32" fill="#9a6a3a"/><polygon points="22,66 80,56 90,18 32,28" fill="#b9854f"/><polygon points="22,62 80,52 90,14 32,24" fill="#f0c88a"/></svg>';}
+function wave(x0,y,w,amp,n){var d='M'+x0+' '+y,step=w/n,i;for(i=0;i<n;i++){d+=' q'+(step/4)+' '+(-amp)+' '+(step/2)+' 0 q'+(step/4)+' '+amp+' '+(step/2)+' 0';}return '<path d="'+d+'" fill="none" stroke="#7a5230" stroke-width="2"/>';}
+function ply(n){var h='<svg viewBox="0 0 120 64" aria-hidden="true">',L='#c99560';
+  function liner(y){return '<rect x="4" y="'+y+'" width="112" height="4" rx="1" fill="'+L+'"/>';}
+  if(n===1){h+='<rect x="4" y="26" width="112" height="12" rx="2" fill="#e6e1d8" stroke="#bdb6a9"/>';}
+  else{var layers=n===3?1:n===5?2:3,ys=[],total=layers*12+(layers+1)*4,y0=(64-total)/2,y=y0,k;
+    h+=liner(y);y+=4;
+    for(k=0;k<layers;k++){h+=wave(4,y+6,112,5,14);y+=12;h+=liner(y);y+=4;}}
+  return h+'</svg>';}
+function shapeRSC(){return '<svg viewBox="0 0 120 64"><polygon points="60,6 100,20 60,34 20,20" fill="#dfae6f"/><polygon points="20,20 60,34 60,60 20,46" fill="#b9854f"/><polygon points="100,20 60,34 60,60 100,46" fill="#9a6a3a"/></svg>';}
+function shapeTray(){return '<svg viewBox="0 0 120 64"><polygon points="60,22 104,36 60,52 16,36" fill="#c99560"/><polygon points="16,36 60,52 60,60 16,44" fill="#b9854f"/><polygon points="104,36 60,52 60,60 104,44" fill="#9a6a3a"/></svg>';}
+function shapeFlat(){return '<svg viewBox="0 0 120 64"><rect x="14" y="26" width="92" height="22" fill="#b9854f"/><rect x="14" y="10" width="92" height="16" fill="#dfae6f"/><rect x="14" y="48" width="92" height="12" fill="#dfae6f"/><path d="M38 10v50M62 10v50M86 10v50" stroke="#7a5230" stroke-width="1" stroke-dasharray="3 3"/></svg>';}
+
+/* ---------- data ---------- */
+var CATALOG=[
+ {id:'universal',name:'Universal Box',desc:'Customised size and spec',art:function(){return box('brown')}},
+ {id:'lock',name:'Lock Bottom',desc:'Small lock-bottom box',art:lockBottom},
+ {id:'paper',name:'Paper',desc:'For paper requirements',art:paper},
+ {id:'sheet',name:'Sheet',desc:'Corrugated sheets',art:sheet}];
+var GRADES=[{k:1,n:'Mono Carton',d:'Single ply, light products'},{k:3,n:'Single Wall',d:'3 ply, medium weight'},{k:5,n:'Double Wall',d:'5 ply, heavy products'},{k:7,n:'Triple Wall',d:'7 ply, very heavy products'}];
+var COLORS=[{k:'brown',n:'Brown'},{k:'white',n:'White'},{k:'red',n:'Red'}];
+var SHAPES=[{k:'rsc',n:'Regular',a:shapeRSC},{k:'tray',n:'Tray',a:shapeTray},{k:'flat',n:'Flat sheet',a:shapeFlat}];
+var QUALITY=['Economy','Standard','Premium'];
+var CITIES=['Delhi/NCR','Mumbai','Bengaluru','Kolkata','Chennai','Pickup (no shipping)'];
+
+var S={tab:'calc',screen:'catalog',unit:'in',L:12,W:12,H:12,grade:3,color:'brown',shape:'rsc',quality:'Economy',city:'Delhi/NCR',qty:500,calc:false};
+var ICONS={home:'<path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/>',calc:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',cust:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 3-6 6-6s6 2.5 6 6M16 5a3 3 0 010 6M18 14c2 .7 3 3 3 6"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>'};
+var TABS=[['home','Home'],['calc','Calculate'],['cust','Customers'],['set','Settings']];
+
+/* ---------- render ---------- */
+function $(id){return document.getElementById(id)}
+function renderNav(){$('nav').innerHTML=TABS.map(function(t){return '<button data-tab="'+t[0]+'"'+(S.tab===t[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24">'+ICONS[t[0]]+'</svg>'+t[1]+'</button>'}).join('')}
+function head(title,sub,back){return '<div class="top">'+(back?'<button class="back" data-act="back" aria-label="Back">‹</button>':'')+'<div><h1>'+title+'</h1>'+(sub?'<p class="sub">'+sub+'</p>':'')+'</div></div>'}
+function catalog(){return head('Catalog','Choose what you want to calculate')+'<div class="cards">'+CATALOG.map(function(c){return '<button class="card" data-open="'+c.id+'"><span class="art">'+c.art()+'</span><span><h2>'+c.name+'</h2><p>'+c.desc+'</p></span></button>'}).join('')+'</div>'}
+function pressed(b){return b?' aria-pressed="true"':' aria-pressed="false"'}
+function universal(){
+  var u=S.unit;
+  var h=head('Universal Box','Fill in your requirement',true);
+  h+='<div class="sec" style="margin-top:0"><h3><i>1</i>Size of box<span class="seg"><button data-unit="in"'+pressed(u==='in')+'>inch</button><button data-unit="mm"'+pressed(u==='mm')+'>mm</button></span></h3><p class="hint">Internal size of the box.</p><div class="row3">'+
+    ['L','W','H'].map(function(k){return '<div><label class="f" for="d'+k+'">'+{L:'Length',W:'Width',H:'Height'}[k]+' ('+u+')</label><input id="d'+k+'" data-dim="'+k+'" type="number" inputmode="decimal" min="0" step="any" value="'+S[k]+'"></div>'}).join('')+'</div></div>';
+  h+='<div class="sec"><h3><i>2</i>Board grade</h3><p class="hint">Pick by the board cross-section.</p><div class="opts">'+GRADES.map(function(g){return '<button class="opt wide" data-grade="'+g.k+'"'+pressed(S.grade===g.k)+'>'+ply(g.k)+'<span><b>'+g.n+'</b><small>'+g.d+'</small></span></button>'}).join('')+'</div></div>';
+  h+='<div class="sec"><h3><i>3</i>Colour of box</h3><p class="hint">Colour of the outer paper.</p><div class="opts three">'+COLORS.map(function(c){return '<button class="opt" data-color="'+c.k+'"'+pressed(S.color===c.k)+'>'+box(c.k)+'<b>'+c.n+'</b></button>'}).join('')+'</div></div>';
+  h+='<div class="sec"><h3><i>4</i>Shape of box</h3><div class="opts three" style="margin-top:12px">'+SHAPES.map(function(s){return '<button class="opt" data-shape="'+s.k+'"'+pressed(S.shape===s.k)+'>'+s.a()+'<b>'+s.n+'</b></button>'}).join('')+'</div></div>';
+  h+='<div class="sec"><h3><i>5</i>Quality</h3><div class="opts three" style="margin-top:12px">'+QUALITY.map(function(q){return '<button class="opt" data-quality="'+q+'"'+pressed(S.quality===q)+'><b>'+q+'</b></button>'}).join('')+'</div></div>';
+  h+='<div class="sec"><h3><i>6</i>Shipping</h3><div style="margin-top:12px"><label class="f" for="city">Deliver to</label><select id="city">'+CITIES.map(function(c){return '<option'+(c===S.city?' selected':'')+'>'+c+'</option>'}).join('')+'</select></div></div>';
+  h+='<div class="sec"><h3><i>7</i>Quantity</h3><div style="margin-top:12px"><label class="f" for="qty">Number of boxes</label><input id="qty" type="number" inputmode="numeric" min="1" step="1" value="'+S.qty+'"></div></div>';
+  h+='<button class="cta" data-act="calc">Calculate</button>';
+  if(S.calc)h+='<div class="result"><strong>Requirement saved:</strong> '+S.L+' × '+S.W+' × '+S.H+' '+u+', '+S.grade+' ply, '+S.color+', '+S.quality+', '+S.qty+' pcs to '+S.city+'.<br>Rate calculation is the next step and will appear here.</div>';
+  h+='<p class="note">Shape, Quality and Shipping lists are placeholders until you confirm the real options.</p>';
+  return h;}
+function stub(name){return head(name,'',true)+'<p class="stub">The '+name+' requirement form comes after Universal Box is approved.</p>'}
+function render(){
+  var a=$('app');
+  if(S.tab!=='calc')a.innerHTML=head({home:'Dashboard',cust:'Customers',set:'Settings'}[S.tab],'')+'<p class="stub">This tab is built after the calculators.</p>';
+  else if(S.screen==='catalog')a.innerHTML=catalog();
+  else if(S.screen==='universal')a.innerHTML=universal();
+  else a.innerHTML=stub(CATALOG.filter(function(c){return c.id===S.screen})[0].name);
+  renderNav();
+}
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-tab],[data-open],[data-act],[data-unit],[data-grade],[data-color],[data-shape],[data-quality]');if(!t)return;var d=t.dataset;
+  if(d.tab){S.tab=d.tab;S.screen='catalog'}
+  else if(d.open){S.screen=d.open;S.calc=false}
+  else if(d.act==='back'){S.screen='catalog'}
+  else if(d.act==='calc'){S.calc=true}
+  else if(d.unit&&d.unit!==S.unit){var f=d.unit==='mm'?25.4:1/25.4;['L','W','H'].forEach(function(k){S[k]=Math.round(S[k]*f*10)/10});S.unit=d.unit}
+  else if(d.grade){S.grade=+d.grade}
+  else if(d.color){S.color=d.color}
+  else if(d.shape){S.shape=d.shape}
+  else if(d.quality){S.quality=d.quality}
+  var y=window.scrollY;render();window.scrollTo(0,d.act==='calc'?document.body.scrollHeight:(d.open||d.tab?0:y));
+});
+document.addEventListener('input',function(e){var t=e.target;
+  if(t.dataset.dim){S[t.dataset.dim]=+t.value;S.calc=false}
+  if(t.id==='qty'){S.qty=+t.value;S.calc=false}});
+document.addEventListener('change',function(e){if(e.target.id==='city'){S.city=e.target.value;S.calc=false}});
+render();
+</script>
