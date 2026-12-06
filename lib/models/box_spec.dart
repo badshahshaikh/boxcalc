@@ -13,6 +13,10 @@ class BoxSpec {
   final Quality quality;
   final String city;
   final int quantity;
+  final PrintMethod printMethod;
+  final int printColours;
+  final PrintCoverage printCoverage;
+  final int printFaces;
 
   const BoxSpec({
     required this.length,
@@ -25,6 +29,10 @@ class BoxSpec {
     required this.quality,
     required this.city,
     required this.quantity,
+    this.printMethod = PrintMethod.none,
+    this.printColours = 1,
+    this.printCoverage = PrintCoverage.medium,
+    this.printFaces = 1,
   });
 
   BoxSpec copyWith({
@@ -38,6 +46,10 @@ class BoxSpec {
     Quality? quality,
     String? city,
     int? quantity,
+    PrintMethod? printMethod,
+    int? printColours,
+    PrintCoverage? printCoverage,
+    int? printFaces,
   }) {
     return BoxSpec(
       length: length ?? this.length,
@@ -50,6 +62,10 @@ class BoxSpec {
       quality: quality ?? this.quality,
       city: city ?? this.city,
       quantity: quantity ?? this.quantity,
+      printMethod: printMethod ?? this.printMethod,
+      printColours: printColours ?? this.printColours,
+      printCoverage: printCoverage ?? this.printCoverage,
+      printFaces: printFaces ?? this.printFaces,
     );
   }
 }

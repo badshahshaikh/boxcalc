@@ -19,7 +19,7 @@ void main() {
       .setMockMethodCallHandler(channel, null));
 
   testWidgets('catalog opens and a calculation renders end to end', (tester) async {
-    await tester.pumpWidget(const BoxTrackApp());
+    await tester.pumpWidget(const BoxmanApp());
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(milliseconds: 200));
 
@@ -46,11 +46,12 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.widgetWithText(OutlinedButton, 'Reset to defaults'), findsOneWidget);
+    expect(find.text('Paper prices (per kg)'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Flute take-up factors'),
+      find.text('Reset everything to defaults'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
+    expect(find.text('Reset everything to defaults'), findsOneWidget);
   });
 }

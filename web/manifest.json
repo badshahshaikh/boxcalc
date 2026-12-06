@@ -1,6 +1,6 @@
 {
-    "name": "BoxTrack",
-    "short_name": "BoxTrack",
+    "name": "Boxman",
+    "short_name": "Boxman",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#1D1A17",

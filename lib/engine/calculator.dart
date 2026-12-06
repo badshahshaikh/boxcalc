@@ -40,19 +40,27 @@ CalculationResult calculate(BoxSpec spec, AppSettings settings) {
   final overhead =
       _percentOrAmount(settings.overhead, materialAfterWastage, units);
   final setupPerBox = settings.setupCostPerOrder / spec.quantity;
+  final printing = _printing(spec, settings);
   final costPerBox = materialAfterWastage +
       conversion.cost +
       packing.cost +
       overhead.cost +
-      setupPerBox;
+      setupPerBox +
+      printing.totalPerBox;
 
   final pricing = settings.pricing;
   final pricingPercent = pricing.mode == PricingMode.markup
       ? pricing.markupPercent
       : pricing.grossMarginPercent;
-  final priceBeforeGst = pricing.mode == PricingMode.markup
-      ? costPerBox * (1 + pricingPercent / units.percentDivisor)
-      : costPerBox / (1 - pricingPercent / units.percentDivisor);
+  final pricingBase = settings.applyMarkupToPrinting
+      ? costPerBox
+      : costPerBox - printing.totalPerBox;
+  final pricedBase = pricing.mode == PricingMode.markup
+      ? pricingBase * (1 + pricingPercent / units.percentDivisor)
+      : pricingBase / (1 - pricingPercent / units.percentDivisor);
+  final priceBeforeGst = settings.applyMarkupToPrinting
+      ? pricedBase
+      : pricedBase + printing.totalPerBox;
   final pricingAdjustment = priceBeforeGst - costPerBox;
 
   final shipping = settings.shipping;
@@ -97,9 +105,16 @@ CalculationResult calculate(BoxSpec spec, AppSettings settings) {
     overheadBasis: overhead.basis,
     overheadCost: overhead.cost,
     setupPerBox: setupPerBox,
+    printPerPieceCharge: printing.perPieceCharge,
+    printSetupPerBox: printing.setupPerBox,
+    printCostPerBox: printing.totalPerBox,
+    printBelowMinimum: printing.belowMinimum,
+    printMinimumQuantity: printing.minimumQuantity,
+    printSmallOrderPremiumPercent: printing.smallOrderPremiumPercent,
     costPerBox: costPerBox,
     pricingMode: pricing.mode,
     pricingPercent: pricingPercent,
+    markupAppliedToPrinting: settings.applyMarkupToPrinting,
     pricingAdjustment: pricingAdjustment,
     priceBeforeGst: priceBeforeGst,
     actualWeightKg: weightPerBoxKg,
@@ -148,8 +163,8 @@ List<MaterialLayer> _layers(
   final takeUp = settings.fluteTakeUp[profile.fluteType]!;
   final linerCount = (spec.grade.plyCount + 1) ~/ 2;
   final fluteCount = (spec.grade.plyCount - 1) ~/ 2;
-  final outerRate = settings.paper.rateFor(spec.color);
-  final innerRate = settings.paper.kraftLiner;
+  final outerRate = settings.paper.rateFor(spec.color, quality: spec.quality);
+  final innerRate = settings.paper.kraftRateFor(spec.quality);
 
   for (var index = 0; index < linerCount; index++) {
     final isOuter = index == 0;
@@ -211,5 +226,51 @@ List<MaterialLayer> _layers(
     basis: '${q(value.percent)}% of material after wastage '
         '(${money(materialAfterWastage)})',
     cost: materialAfterWastage * value.percent / units.percentDivisor,
+  );
+}
+
+({
+  double perPieceCharge,
+  double setupPerBox,
+  double totalPerBox,
+  bool belowMinimum,
+  int minimumQuantity,
+  double smallOrderPremiumPercent,
+}) _printing(BoxSpec spec, AppSettings settings) {
+  if (spec.printMethod == PrintMethod.none) {
+    return (
+      perPieceCharge: 0.0,
+      setupPerBox: 0.0,
+      totalPerBox: 0.0,
+      belowMinimum: false,
+      minimumQuantity: 0,
+      smallOrderPremiumPercent: 0.0,
+    );
+  }
+
+  final method = settings.printing.method(spec.printMethod);
+  final coverage = settings.printing.coverageMultiplier(spec.printCoverage);
+  final colours = spec.printMethod.usesColours ? spec.printColours : 1;
+  final faces = settings.printing.chargePerFace ? spec.printFaces : 1;
+
+  var perPieceCharge =
+      (method.basePerPiece + method.extraPerColour * (colours - 1)) *
+          coverage *
+          faces;
+  final belowMinimum =
+      method.minimumQuantity > 0 && spec.quantity < method.minimumQuantity;
+  if (belowMinimum) {
+    perPieceCharge *=
+        1 + method.smallOrderPremiumPercent / settings.units.percentDivisor;
+  }
+  final setupPerBox = (method.plateCostPerColour * colours) / spec.quantity;
+
+  return (
+    perPieceCharge: perPieceCharge,
+    setupPerBox: setupPerBox,
+    totalPerBox: perPieceCharge + setupPerBox,
+    belowMinimum: belowMinimum,
+    minimumQuantity: method.minimumQuantity,
+    smallOrderPremiumPercent: method.smallOrderPremiumPercent,
   );
 }

@@ -68,10 +68,17 @@ class CalculationResult {
   final String overheadBasis;
   final double overheadCost;
   final double setupPerBox;
+  final double printPerPieceCharge;
+  final double printSetupPerBox;
+  final double printCostPerBox;
+  final bool printBelowMinimum;
+  final int printMinimumQuantity;
+  final double printSmallOrderPremiumPercent;
   final double costPerBox;
 
   final PricingMode pricingMode;
   final double pricingPercent;
+  final bool markupAppliedToPrinting;
   final double pricingAdjustment;
   final double priceBeforeGst;
 
@@ -117,9 +124,16 @@ class CalculationResult {
     required this.overheadBasis,
     required this.overheadCost,
     required this.setupPerBox,
+    required this.printPerPieceCharge,
+    required this.printSetupPerBox,
+    required this.printCostPerBox,
+    required this.printBelowMinimum,
+    required this.printMinimumQuantity,
+    required this.printSmallOrderPremiumPercent,
     required this.costPerBox,
     required this.pricingMode,
     required this.pricingPercent,
+    required this.markupAppliedToPrinting,
     required this.pricingAdjustment,
     required this.priceBeforeGst,
     required this.actualWeightKg,
@@ -214,13 +228,49 @@ class CalculationResult {
           BreakdownLine('Overhead', overheadBasis, money(overheadCost)),
           BreakdownLine(
             'Setup per box',
-            'order setup ÷ $quantity boxes',
+            'order setup / $quantity boxes',
             money(setupPerBox),
           ),
           BreakdownLine(
+            'Print per box',
+            spec.printMethod == PrintMethod.none
+                ? 'No printing'
+                : '${spec.printMethod.label}, ${spec.printColours} colour(s), ${spec.printCoverage.label} coverage, ${spec.printFaces} face(s)',
+            money(printCostPerBox),
+          ),
+          BreakdownLine(
             'Cost per box',
-            'material + conversion + packing + overhead + setup',
+            'material + conversion + packing + overhead + setup + print',
             money(costPerBox),
+          ),
+        ]),
+        BreakdownSection('Printing', [
+          BreakdownLine('Method', spec.printMethod.label, spec.printMethod.name),
+          BreakdownLine(
+            'Colours / coverage / faces',
+            spec.printMethod == PrintMethod.none ? 'n/a' : 'as selected',
+            spec.printMethod == PrintMethod.none
+                ? '-'
+                : '${spec.printColours} / ${spec.printCoverage.label} / ${spec.printFaces}',
+          ),
+          BreakdownLine(
+            'Per-piece print charge',
+            spec.printMethod == PrintMethod.none
+                ? 'No printing'
+                : 'before setup spread${printBelowMinimum ? ' (small-order premium applied)' : ''}',
+            money(printPerPieceCharge),
+          ),
+          BreakdownLine(
+            'Setup spread per box',
+            spec.printMethod == PrintMethod.none
+                ? 'No printing'
+                : 'plate/setup cost spread over quantity',
+            money(printSetupPerBox),
+          ),
+          BreakdownLine(
+            'Total print per box',
+            'per-piece charge + setup spread',
+            money(printCostPerBox),
           ),
         ]),
         BreakdownSection('Price & GST', [

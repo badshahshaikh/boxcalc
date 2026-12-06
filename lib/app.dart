@@ -11,14 +11,14 @@ import 'screens/universal_box_screen.dart';
 import 'settings/settings_store.dart';
 import 'widgets/app_theme.dart';
 
-class BoxTrackApp extends StatefulWidget {
-  const BoxTrackApp({super.key});
+class BoxmanApp extends StatefulWidget {
+  const BoxmanApp({super.key});
 
   @override
-  State<BoxTrackApp> createState() => _BoxTrackAppState();
+  State<BoxmanApp> createState() => _BoxmanAppState();
 }
 
-class _BoxTrackAppState extends State<BoxTrackApp> {
+class _BoxmanAppState extends State<BoxmanApp> {
   final SettingsStore _store = SettingsStore();
 
   int _tab = 0;
@@ -118,6 +118,7 @@ class _BoxTrackAppState extends State<BoxTrackApp> {
       animation: _store,
       builder: (context, _) {
         return MaterialApp(
+          title: 'Boxman',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(),
           home: Scaffold(

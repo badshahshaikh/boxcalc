@@ -18,6 +18,9 @@ class AppSettings {
   final double setupCostPerOrder;
   final PricingSettings pricing;
   final ShippingSettings shipping;
+  final PrintSettings printing;
+  final bool applyMarkupToPrinting;
+  final bool showDetailedBreakdown;
 
   const AppSettings({
     required this.units,
@@ -35,6 +38,9 @@ class AppSettings {
     required this.setupCostPerOrder,
     required this.pricing,
     required this.shipping,
+    required this.printing,
+    required this.applyMarkupToPrinting,
+    required this.showDetailedBreakdown,
   });
 
   AppSettings copyWith({
@@ -53,6 +59,9 @@ class AppSettings {
     double? setupCostPerOrder,
     PricingSettings? pricing,
     ShippingSettings? shipping,
+    PrintSettings? printing,
+    bool? applyMarkupToPrinting,
+    bool? showDetailedBreakdown,
   }) {
     return AppSettings(
       units: units ?? this.units,
@@ -70,6 +79,11 @@ class AppSettings {
       setupCostPerOrder: setupCostPerOrder ?? this.setupCostPerOrder,
       pricing: pricing ?? this.pricing,
       shipping: shipping ?? this.shipping,
+      printing: printing ?? this.printing,
+      applyMarkupToPrinting:
+          applyMarkupToPrinting ?? this.applyMarkupToPrinting,
+      showDetailedBreakdown:
+          showDetailedBreakdown ?? this.showDetailedBreakdown,
     );
   }
 
@@ -102,6 +116,9 @@ class AppSettings {
         'setupCostPerOrder': setupCostPerOrder,
         'pricing': pricing.toJson(),
         'shipping': shipping.toJson(),
+        'printing': printing.toJson(),
+        'applyMarkupToPrinting': applyMarkupToPrinting,
+        'showDetailedBreakdown': showDetailedBreakdown,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -133,6 +150,9 @@ class AppSettings {
       setupCostPerOrder: _n(json, 'setupCostPerOrder'),
       pricing: PricingSettings.fromJson(_map(json, 'pricing')),
       shipping: ShippingSettings.fromJson(_map(json, 'shipping')),
+      printing: PrintSettings.fromJson(_map(json, 'printing')),
+      applyMarkupToPrinting: _b(json, 'applyMarkupToPrinting'),
+      showDetailedBreakdown: _b(json, 'showDetailedBreakdown'),
     );
   }
 }
@@ -188,12 +208,14 @@ class UnitsSettings {
 
 /// Paper prices per kg. Brown outer liner uses kraft; inner liners always use
 /// kraft. White and red rates apply to the outer liner of that colour.
+/// Kraft rate can vary by quality (economy/standard/premium).
 class PaperRates {
   final double kraftLiner;
   final double whiteLiner;
   final double redLiner;
   final double fluting;
   final double adhesive;
+  final Map<Quality, double> kraftByQuality;
 
   const PaperRates({
     required this.kraftLiner,
@@ -201,10 +223,14 @@ class PaperRates {
     required this.redLiner,
     required this.fluting,
     required this.adhesive,
+    required this.kraftByQuality,
   });
 
-  double rateFor(BoxColor colour) => switch (colour) {
-        BoxColor.brown => kraftLiner,
+  double kraftRateFor(Quality quality) => kraftByQuality[quality] ?? kraftLiner;
+
+  double rateFor(BoxColor colour, {Quality quality = Quality.economy}) =>
+      switch (colour) {
+        BoxColor.brown => kraftRateFor(quality),
         BoxColor.white => whiteLiner,
         BoxColor.red => redLiner,
       };
@@ -215,6 +241,7 @@ class PaperRates {
     double? redLiner,
     double? fluting,
     double? adhesive,
+    Map<Quality, double>? kraftByQuality,
   }) {
     return PaperRates(
       kraftLiner: kraftLiner ?? this.kraftLiner,
@@ -222,6 +249,7 @@ class PaperRates {
       redLiner: redLiner ?? this.redLiner,
       fluting: fluting ?? this.fluting,
       adhesive: adhesive ?? this.adhesive,
+      kraftByQuality: kraftByQuality ?? this.kraftByQuality,
     );
   }
 
@@ -231,15 +259,34 @@ class PaperRates {
         'redLiner': redLiner,
         'fluting': fluting,
         'adhesive': adhesive,
+        'kraftByQuality':
+            kraftByQuality.map((key, value) => MapEntry(key.name, value)),
       };
 
-  factory PaperRates.fromJson(Map<String, dynamic> json) => PaperRates(
-        kraftLiner: _n(json, 'kraftLiner'),
-        whiteLiner: _n(json, 'whiteLiner'),
-        redLiner: _n(json, 'redLiner'),
-        fluting: _n(json, 'fluting'),
-        adhesive: _n(json, 'adhesive'),
-      );
+  factory PaperRates.fromJson(Map<String, dynamic> json) {
+    final base = _n(json, 'kraftLiner');
+    final rawMap = json['kraftByQuality'];
+    final byQuality = rawMap is Map
+        ? (_asMap(rawMap)).map(
+            (key, value) => MapEntry(
+              parseEnum(Quality.values, key, Quality.economy),
+              (value as num).toDouble(),
+            ),
+          )
+        : <Quality, double>{
+            Quality.economy: base,
+            Quality.standard: base,
+            Quality.premium: base,
+          };
+    return PaperRates(
+      kraftLiner: base,
+      whiteLiner: _n(json, 'whiteLiner'),
+      redLiner: _n(json, 'redLiner'),
+      fluting: _n(json, 'fluting'),
+      adhesive: _n(json, 'adhesive'),
+      kraftByQuality: byQuality,
+    );
+  }
 }
 
 class MonoSettings {
@@ -569,6 +616,115 @@ class ShippingSettings {
             .toList(),
         volumetricEnabled: _b(json, 'volumetricEnabled'),
         volumetricDivisorCm3PerKg: _n(json, 'volumetricDivisorCm3PerKg'),
+      );
+}
+
+class PrintMethodSettings {
+  final bool enabled;
+  final double basePerPiece;
+  final double extraPerColour;
+  final double plateCostPerColour;
+  final int minimumQuantity;
+  final double smallOrderPremiumPercent;
+
+  const PrintMethodSettings({
+    required this.enabled,
+    required this.basePerPiece,
+    required this.extraPerColour,
+    required this.plateCostPerColour,
+    required this.minimumQuantity,
+    required this.smallOrderPremiumPercent,
+  });
+
+  PrintMethodSettings copyWith({
+    bool? enabled,
+    double? basePerPiece,
+    double? extraPerColour,
+    double? plateCostPerColour,
+    int? minimumQuantity,
+    double? smallOrderPremiumPercent,
+  }) {
+    return PrintMethodSettings(
+      enabled: enabled ?? this.enabled,
+      basePerPiece: basePerPiece ?? this.basePerPiece,
+      extraPerColour: extraPerColour ?? this.extraPerColour,
+      plateCostPerColour: plateCostPerColour ?? this.plateCostPerColour,
+      minimumQuantity: minimumQuantity ?? this.minimumQuantity,
+      smallOrderPremiumPercent:
+          smallOrderPremiumPercent ?? this.smallOrderPremiumPercent,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'enabled': enabled,
+        'basePerPiece': basePerPiece,
+        'extraPerColour': extraPerColour,
+        'plateCostPerColour': plateCostPerColour,
+        'minimumQuantity': minimumQuantity,
+        'smallOrderPremiumPercent': smallOrderPremiumPercent,
+      };
+
+  factory PrintMethodSettings.fromJson(Map<String, dynamic> json) =>
+      PrintMethodSettings(
+        enabled: _b(json, 'enabled'),
+        basePerPiece: _n(json, 'basePerPiece'),
+        extraPerColour: _n(json, 'extraPerColour'),
+        plateCostPerColour: _n(json, 'plateCostPerColour'),
+        minimumQuantity: _i(json, 'minimumQuantity'),
+        smallOrderPremiumPercent: _n(json, 'smallOrderPremiumPercent'),
+      );
+}
+
+class PrintSettings {
+  final Map<PrintMethod, PrintMethodSettings> methods;
+  final Map<PrintCoverage, double> coverageMultipliers;
+  final bool chargePerFace;
+
+  const PrintSettings({
+    required this.methods,
+    required this.coverageMultipliers,
+    required this.chargePerFace,
+  });
+
+  PrintMethodSettings method(PrintMethod method) => methods[method]!;
+
+  double coverageMultiplier(PrintCoverage coverage) =>
+      coverageMultipliers[coverage]!;
+
+  PrintSettings copyWith({
+    Map<PrintMethod, PrintMethodSettings>? methods,
+    Map<PrintCoverage, double>? coverageMultipliers,
+    bool? chargePerFace,
+  }) {
+    return PrintSettings(
+      methods: methods ?? this.methods,
+      coverageMultipliers: coverageMultipliers ?? this.coverageMultipliers,
+      chargePerFace: chargePerFace ?? this.chargePerFace,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'methods':
+            methods.map((key, value) => MapEntry(key.name, value.toJson())),
+        'coverageMultipliers': coverageMultipliers
+            .map((key, value) => MapEntry(key.name, value)),
+        'chargePerFace': chargePerFace,
+      };
+
+  factory PrintSettings.fromJson(Map<String, dynamic> json) => PrintSettings(
+        methods: (_map(json, 'methods')).map(
+          (key, value) => MapEntry(
+            parseEnum(PrintMethod.values, key, PrintMethod.flexo),
+            PrintMethodSettings.fromJson(_asMap(value)),
+          ),
+        ),
+        coverageMultipliers: (_map(json, 'coverageMultipliers')).map(
+          (key, value) => MapEntry(
+            parseEnum(PrintCoverage.values, key, PrintCoverage.medium),
+            (value as num).toDouble(),
+          ),
+        ),
+        chargePerFace: _b(json, 'chargePerFace'),
       );
 }
 

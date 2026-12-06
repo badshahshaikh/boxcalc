@@ -19,6 +19,10 @@ enum CostMode { amount, percent }
 
 enum PricingMode { markup, grossMargin }
 
+enum PrintMethod { none, flexo, offsetLitho, digital }
+
+enum PrintCoverage { light, medium, heavy }
+
 /// Tolerant enum parsing so that a stale value in browser storage cannot crash
 /// the app. [fallback] must come from defaults.dart, never from engine code.
 T parseEnum<T extends Enum>(Iterable<T> values, Object? raw, T fallback) {
@@ -107,5 +111,25 @@ extension PricingModeX on PricingMode {
   String get label => switch (this) {
         PricingMode.markup => 'Markup %',
         PricingMode.grossMargin => 'Gross margin %',
+      };
+}
+
+extension PrintMethodX on PrintMethod {
+  String get label => switch (this) {
+        PrintMethod.none => 'No printing',
+        PrintMethod.flexo => 'Flexo',
+        PrintMethod.offsetLitho => 'Offset/Litho lamination',
+        PrintMethod.digital => 'Digital',
+      };
+
+  bool get usesColours => this == PrintMethod.flexo;
+  bool get fullColour => this == PrintMethod.offsetLitho || this == PrintMethod.digital;
+}
+
+extension PrintCoverageX on PrintCoverage {
+  String get label => switch (this) {
+        PrintCoverage.light => 'Light',
+        PrintCoverage.medium => 'Medium',
+        PrintCoverage.heavy => 'Heavy',
       };
 }

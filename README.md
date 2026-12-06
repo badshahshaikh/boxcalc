@@ -1,4 +1,4 @@
-# BoxTrack
+# Boxman
 
 A Flutter Web corrugated-box price calculator. Scope: **calculation + settings only** —
 no customers, no login, no backend. Settings are stored in the browser with

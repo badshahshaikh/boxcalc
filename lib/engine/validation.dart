@@ -81,6 +81,41 @@ void validateCalculation(BoxSpec spec, AppSettings settings) {
     throw const CalculationException('Packing, overhead and setup costs cannot be negative.');
   }
 
+  if (spec.printFaces < 1 || spec.printFaces > 4) {
+    throw const CalculationException('Printed faces must be between 1 and 4.');
+  }
+  if (spec.printColours < 1 || spec.printColours > 4) {
+    throw const CalculationException('Print colours must be between 1 and 4.');
+  }
+  if (spec.printMethod != PrintMethod.none) {
+    final pm = settings.printing.methods[spec.printMethod];
+    if (pm == null) {
+      throw CalculationException(
+        'Print method "${spec.printMethod.label}" has no settings. Edit Settings > Printing.',
+      );
+    }
+    if (!pm.enabled) {
+      throw CalculationException(
+        '${spec.printMethod.label} printing is disabled in Settings > Printing.',
+      );
+    }
+    if (pm.basePerPiece < 0 ||
+        pm.extraPerColour < 0 ||
+        pm.plateCostPerColour < 0 ||
+        pm.smallOrderPremiumPercent < 0 ||
+        pm.minimumQuantity < 0) {
+      throw CalculationException(
+        '${spec.printMethod.label} print settings cannot be negative.',
+      );
+    }
+    final cov = settings.printing.coverageMultipliers[spec.printCoverage];
+    if (cov == null || cov < 0) {
+      throw CalculationException(
+        'Coverage "${spec.printCoverage.label}" has no valid multiplier in Settings > Printing.',
+      );
+    }
+  }
+
   if (spec.grade != BoardGrade.mono) {
     final profile = settings.qualityProfiles[spec.quality];
     if (profile == null || !settings.fluteTakeUp.containsKey(profile.fluteType)) {

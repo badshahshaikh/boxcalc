@@ -1,15 +1,26 @@
 import 'package:flutter/material.dart';
 
 import '../models/breakdown.dart';
+import '../models/enums.dart';
 import '../widgets/app_theme.dart';
 
 class ResultCard extends StatelessWidget {
   final CalculationResult result;
+  final bool showDetailedBreakdown;
 
-  const ResultCard({super.key, required this.result});
+  const ResultCard({
+    super.key,
+    required this.result,
+    required this.showDetailedBreakdown,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final spec = result.spec;
+    final summary =
+        '${_fmt(spec.length)} x ${_fmt(spec.width)} x ${_fmt(spec.height)} ${spec.unit.label}, '
+        '${spec.grade.shortLabel}, ${spec.color.label}, ${spec.quality.label}, ${spec.quantity} pcs';
+
     return Container(
       key: const Key('result-card'),
       margin: const EdgeInsets.only(top: 22),
@@ -26,42 +37,51 @@ class ResultCard extends StatelessWidget {
             'Calculation result',
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          Text(
+            summary,
+            style: const TextStyle(color: AppPalette.muted, fontSize: 12),
+          ),
+          const SizedBox(height: 14),
+          if (spec.printMethod != PrintMethod.none)
+            _Highlight(
+              label:
+                  'Printing (${spec.printMethod.label}, ${spec.printColours} colour${spec.printColours == 1 ? '' : 's'}, ${spec.printFaces} face${spec.printFaces == 1 ? '' : 's'})',
+              value: money(result.printCostPerBox),
+            ),
           _Highlight(
-            label: 'Price per box before GST',
+            label: 'Price per box (before GST)',
             value: money(result.priceBeforeGst),
           ),
           _Highlight(
-            label: 'GST per box',
+            label: 'GST (${_fmt(result.gstPercent)}%) per box',
             value: money(result.gstTotal),
           ),
           _Highlight(
-            label: 'Price per box with GST',
+            label: 'Final price per box',
             value: money(result.priceWithGst),
             emphasized: true,
           ),
           _Highlight(
-            label: 'Shipping per box',
-            value: money(result.shippingPerBox),
-          ),
-          _Highlight(
-            label: 'Order total · ${result.quantity} boxes',
+            label: 'Order total (${result.quantity} boxes)',
             value: money(result.orderTotal),
             emphasized: true,
           ),
-          for (final section in result.sections) ...[
-            const SizedBox(height: 18),
-            Text(
-              section.title,
-              style: const TextStyle(
-                color: AppPalette.gold,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                letterSpacing: .4,
+          if (showDetailedBreakdown) ...[
+            for (final section in result.sections) ...[
+              const SizedBox(height: 18),
+              Text(
+                section.title,
+                style: const TextStyle(
+                  color: AppPalette.gold,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: .4,
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            ...section.lines.map(_line),
+              const SizedBox(height: 6),
+              ...section.lines.map(_line),
+            ],
           ],
         ],
       ),
@@ -145,4 +165,9 @@ class _Highlight extends StatelessWidget {
       ),
     );
   }
+}
+
+String _fmt(double value) {
+  final text = value.toStringAsFixed(2);
+  return text.replaceAll(RegExp(r'\.?0+$'), '');
 }

@@ -172,10 +172,16 @@ void main() {
     });
 
     test('GST on shipping switch on', () {
-      final result = calculate(
-        spec(),
-        settings.copyWith(applyGstToShipping: true),
+      final withShipping = settings.copyWith(
+        applyGstToShipping: true,
+        shipping: settings.shipping.copyWith(
+          cities: [
+            for (final c in settings.shipping.cities)
+              c.name == 'Delhi/NCR' ? c.copyWith(ratePerKg: 5) : c,
+          ],
+        ),
       );
+      final result = calculate(spec(), withShipping);
       expect(result.shippingPerBox, greaterThan(0));
       expect(result.gstOnShipping,
           closeTo(result.shippingPerBox * settings.gstPercent / 100, 1e-9));
@@ -260,6 +266,198 @@ void main() {
         expect(result.conversionCost, closeTo(expected, 1e-9));
       });
     }
+  });
+
+  group('reference defaults', () {
+    test('reference box price before GST is in expected range', () {
+      final result = calculate(
+        spec(
+          length: 12,
+          width: 12,
+          height: 12,
+          unit: DimensionUnit.inch,
+          grade: BoardGrade.ply3,
+          quality: Quality.economy,
+          color: BoxColor.brown,
+          quantity: 500,
+          city: 'Delhi/NCR',
+        ).copyWith(printMethod: PrintMethod.none),
+        settings,
+      );
+      // Reference: Packman-like result ~11.72 before GST for this spec.
+      // ignore: avoid_print
+      print('REFERENCE BOX (12x12x12in,3ply,Economy,Brown,500,no print,Delhi/NCR): '
+          'priceBeforeGst=${result.priceBeforeGst.toStringAsFixed(4)} '
+          'gst=${result.gstTotal.toStringAsFixed(4)} '
+          'final=${result.priceWithGst.toStringAsFixed(4)} '
+          'orderTotal=${result.orderTotal.toStringAsFixed(4)}');
+      expect(result.priceBeforeGst, greaterThanOrEqualTo(11.0));
+      expect(result.priceBeforeGst, lessThanOrEqualTo(14.0));
+    });
+  });
+
+  group('printing', () {
+    BoxSpec printed({
+      PrintMethod method = PrintMethod.flexo,
+      int colours = 1,
+      PrintCoverage coverage = PrintCoverage.medium,
+      int faces = 1,
+      int quantity = 500,
+      Quality quality = Quality.economy,
+    }) {
+      return spec(
+        quantity: quantity,
+        quality: quality,
+        shape: CartonShape.rsc,
+      ).copyWith(
+        printMethod: method,
+        printColours: colours,
+        printCoverage: coverage,
+        printFaces: faces,
+      );
+    }
+
+    test('no print adds zero cost', () {
+      final base = calculate(spec(quantity: 500), settings);
+      final noPrint = calculate(
+        spec(quantity: 500).copyWith(printMethod: PrintMethod.none),
+        settings,
+      );
+      expect(noPrint.printCostPerBox, 0);
+      expect(noPrint.printPerPieceCharge, 0);
+      expect(noPrint.printSetupPerBox, 0);
+      expect(noPrint.priceBeforeGst, closeTo(base.priceBeforeGst, 1e-9));
+      expect(noPrint.orderTotal, closeTo(base.orderTotal, 1e-9));
+    });
+
+    test('flexo 1 colour medium 1 face uses base rate', () {
+      final result = calculate(
+        printed(method: PrintMethod.flexo, colours: 1, coverage: PrintCoverage.medium, faces: 1, quantity: 500),
+        settings,
+      );
+      final m = settings.printing.method(PrintMethod.flexo);
+      final expected = m.basePerPiece *
+          settings.printing.coverageMultiplier(PrintCoverage.medium) *
+          1;
+      expect(result.printPerPieceCharge, closeTo(expected, 1e-9));
+      expect(result.printSetupPerBox, closeTo(m.plateCostPerColour * 1 / 500, 1e-9));
+      expect(result.printCostPerBox, closeTo(expected + m.plateCostPerColour * 1 / 500, 1e-9));
+      expect(result.printBelowMinimum, isFalse);
+    });
+
+    test('flexo 4 colours adds extra per colour', () {
+      final result = calculate(
+        printed(method: PrintMethod.flexo, colours: 4, coverage: PrintCoverage.medium, faces: 1, quantity: 500),
+        settings,
+      );
+      final m = settings.printing.method(PrintMethod.flexo);
+      final expectedPerPiece = (m.basePerPiece + m.extraPerColour * (4 - 1)) * 1.0 * 1;
+      final setup = m.plateCostPerColour * 4 / 500;
+      expect(result.printPerPieceCharge, closeTo(expectedPerPiece, 1e-9));
+      expect(result.printCostPerBox, closeTo(expectedPerPiece + setup, 1e-9));
+    });
+
+    test('coverage multipliers apply to print charge', () {
+      final light = calculate(
+        printed(method: PrintMethod.flexo, colours: 1, coverage: PrintCoverage.light, faces: 1, quantity: 500),
+        settings,
+      );
+      final medium = calculate(
+        printed(method: PrintMethod.flexo, colours: 1, coverage: PrintCoverage.medium, faces: 1, quantity: 500),
+        settings,
+      );
+      final heavy = calculate(
+        printed(method: PrintMethod.flexo, colours: 1, coverage: PrintCoverage.heavy, faces: 1, quantity: 500),
+        settings,
+      );
+      final base = settings.printing.method(PrintMethod.flexo).basePerPiece;
+      expect(light.printPerPieceCharge, closeTo(base * settings.printing.coverageMultiplier(PrintCoverage.light), 1e-9));
+      expect(medium.printPerPieceCharge, closeTo(base * settings.printing.coverageMultiplier(PrintCoverage.medium), 1e-9));
+      expect(heavy.printPerPieceCharge, closeTo(base * settings.printing.coverageMultiplier(PrintCoverage.heavy), 1e-9));
+    });
+
+    test('faces multiply print charge when chargePerFace is on', () {
+      final oneFace = calculate(
+        printed(method: PrintMethod.flexo, colours: 2, coverage: PrintCoverage.medium, faces: 1, quantity: 500),
+        settings,
+      );
+      final twoFaces = calculate(
+        printed(method: PrintMethod.flexo, colours: 2, coverage: PrintCoverage.medium, faces: 2, quantity: 500),
+        settings,
+      );
+      final m = settings.printing.method(PrintMethod.flexo);
+      final perFace = (m.basePerPiece + m.extraPerColour * 1) * 1.0;
+      expect(oneFace.printPerPieceCharge, closeTo(perFace * 1, 1e-9));
+      expect(twoFaces.printPerPieceCharge, closeTo(perFace * 2, 1e-9));
+    });
+
+    test('quantity below minimum applies small-order premium', () {
+      final below = calculate(
+        printed(method: PrintMethod.flexo, colours: 1, coverage: PrintCoverage.medium, faces: 1, quantity: 100),
+        settings,
+      );
+      final atMin = calculate(
+        printed(method: PrintMethod.flexo, colours: 1, coverage: PrintCoverage.medium, faces: 1, quantity: 500),
+        settings,
+      );
+      final m = settings.printing.method(PrintMethod.flexo);
+      final base = m.basePerPiece * 1.0 * 1;
+      expect(below.printBelowMinimum, isTrue);
+      expect(below.printPerPieceCharge, closeTo(base * (1 + m.smallOrderPremiumPercent / 100), 1e-9));
+      expect(atMin.printBelowMinimum, isFalse);
+      expect(atMin.printPerPieceCharge, closeTo(base, 1e-9));
+    });
+
+    test('plate cost is spread over quantity', () {
+      final custom = settings.copyWith(
+        printing: settings.printing.copyWith(
+          methods: {
+            ...settings.printing.methods,
+            PrintMethod.flexo: settings.printing.method(PrintMethod.flexo).copyWith(
+              plateCostPerColour: 1000,
+            ),
+          },
+        ),
+      );
+      final result = calculate(
+        printed(method: PrintMethod.flexo, colours: 2, coverage: PrintCoverage.medium, faces: 1, quantity: 500),
+        custom,
+      );
+      final m = custom.printing.method(PrintMethod.flexo);
+      final perPiece = (m.basePerPiece + m.extraPerColour * (2 - 1)) * 1.0 * 1;
+      final setup = 1000 * 2 / 500;
+      expect(result.printSetupPerBox, closeTo(setup, 1e-9));
+      expect(result.printPerPieceCharge, closeTo(perPiece, 1e-9));
+      expect(result.printCostPerBox, closeTo(perPiece + setup, 1e-9));
+    });
+
+    test('markup applies to printing when enabled', () {
+      final on = calculate(
+        printed(method: PrintMethod.flexo, colours: 1, coverage: PrintCoverage.medium, faces: 1, quantity: 500),
+        settings.copyWith(applyMarkupToPrinting: true),
+      );
+      final off = calculate(
+        printed(method: PrintMethod.flexo, colours: 1, coverage: PrintCoverage.medium, faces: 1, quantity: 500),
+        settings.copyWith(applyMarkupToPrinting: false),
+      );
+      expect(on.markupAppliedToPrinting, isTrue);
+      expect(off.markupAppliedToPrinting, isFalse);
+      expect(on.priceBeforeGst, greaterThan(off.priceBeforeGst));
+      // difference should be markup on print cost
+      final markup = settings.pricing.markupPercent / settings.units.percentDivisor;
+      expect(on.priceBeforeGst - off.priceBeforeGst, closeTo(on.printCostPerBox * markup, 1e-9));
+    });
+
+    test('GST applies to printed order total', () {
+      final result = calculate(
+        printed(method: PrintMethod.flexo, colours: 2, coverage: PrintCoverage.medium, faces: 1, quantity: 500),
+        settings.copyWith(applyGstToShipping: false),
+      );
+      expect(result.printCostPerBox, greaterThan(0));
+      expect(result.gstOnBox, closeTo(result.priceBeforeGst * settings.gstPercent / 100, 1e-9));
+      expect(result.priceWithGst, closeTo(result.priceBeforeGst + result.gstTotal, 1e-9));
+      expect(result.orderTotal, closeTo((result.priceWithGst + result.shippingPerBox) * result.quantity, 1e-9));
+    });
   });
 
   group('validation', () {
