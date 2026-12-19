@@ -1,5 +1,7 @@
+
 import 'dart:convert';
 
+import '../data/local/legacy_migration.dart';
 import '../models/settings.dart';
 import 'defaults.dart';
 
@@ -15,7 +17,8 @@ AppSettings decodeSettings(String raw) {
   if (decoded is! Map) {
     throw const FormatException('Stored settings are not a JSON object.');
   }
-  final merged = deepMerge(defaultSettings().toJson(), _stringifyKeys(decoded));
+  final migrated = LegacyMigration.migrateSettingsMap(_stringifyKeys(decoded));
+  final merged = deepMerge(defaultSettings().toJson(), migrated);
   return AppSettings.fromJson(merged);
 }
 

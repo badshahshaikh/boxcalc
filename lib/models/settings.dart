@@ -207,12 +207,11 @@ class UnitsSettings {
 }
 
 /// Paper prices per kg. Brown outer liner uses kraft; inner liners always use
-/// kraft. White and red rates apply to the outer liner of that colour.
-/// Kraft rate can vary by quality (economy/standard/premium).
+/// kraft. White rate applies to the outer liner for white paper.
+/// Legacy `redLiner` is accepted on import but not exposed/used by new flows.
 class PaperRates {
   final double kraftLiner;
   final double whiteLiner;
-  final double redLiner;
   final double fluting;
   final double adhesive;
   final Map<Quality, double> kraftByQuality;
@@ -220,7 +219,6 @@ class PaperRates {
   const PaperRates({
     required this.kraftLiner,
     required this.whiteLiner,
-    required this.redLiner,
     required this.fluting,
     required this.adhesive,
     required this.kraftByQuality,
@@ -232,13 +230,12 @@ class PaperRates {
       switch (colour) {
         BoxColor.brown => kraftRateFor(quality),
         BoxColor.white => whiteLiner,
-        BoxColor.red => redLiner,
+        BoxColor.red => kraftRateFor(quality), // legacy migration safety
       };
 
   PaperRates copyWith({
     double? kraftLiner,
     double? whiteLiner,
-    double? redLiner,
     double? fluting,
     double? adhesive,
     Map<Quality, double>? kraftByQuality,
@@ -246,7 +243,6 @@ class PaperRates {
     return PaperRates(
       kraftLiner: kraftLiner ?? this.kraftLiner,
       whiteLiner: whiteLiner ?? this.whiteLiner,
-      redLiner: redLiner ?? this.redLiner,
       fluting: fluting ?? this.fluting,
       adhesive: adhesive ?? this.adhesive,
       kraftByQuality: kraftByQuality ?? this.kraftByQuality,
@@ -256,7 +252,6 @@ class PaperRates {
   Map<String, dynamic> toJson() => {
         'kraftLiner': kraftLiner,
         'whiteLiner': whiteLiner,
-        'redLiner': redLiner,
         'fluting': fluting,
         'adhesive': adhesive,
         'kraftByQuality':
@@ -281,7 +276,6 @@ class PaperRates {
     return PaperRates(
       kraftLiner: base,
       whiteLiner: _n(json, 'whiteLiner'),
-      redLiner: _n(json, 'redLiner'),
       fluting: _n(json, 'fluting'),
       adhesive: _n(json, 'adhesive'),
       kraftByQuality: byQuality,

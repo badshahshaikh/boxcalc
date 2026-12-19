@@ -69,7 +69,6 @@ class SettingsScreen extends StatelessWidget {
                     _moneyField(label: 'Brown paper (kraft) - Standard', hint: 'Typical in India: Rs 35 to 50 per kg', value: settings.paper.kraftByQuality[Quality.standard] ?? settings.paper.kraftLiner, onChanged: (v) => _setKraft(Quality.standard, v)),
                     _moneyField(label: 'Brown paper (kraft) - Premium', hint: 'Typical in India: Rs 40 to 55 per kg', value: settings.paper.kraftByQuality[Quality.premium] ?? settings.paper.kraftLiner, onChanged: (v) => _setKraft(Quality.premium, v)),
                     _moneyField(label: 'White paper (outer liner)', hint: 'Typical in India: Rs 50 to 70 per kg', value: settings.paper.whiteLiner, onChanged: (v) => onChanged(settings.copyWith(paper: settings.paper.copyWith(whiteLiner: v)))),
-                    _moneyField(label: 'Red paper (outer liner)', hint: 'Set your own rate (placeholder).', value: settings.paper.redLiner, onChanged: (v) => onChanged(settings.copyWith(paper: settings.paper.copyWith(redLiner: v)))),
                     _moneyField(label: 'Inner/fluting paper', hint: 'Typical in India: Rs 25 to 40 per kg', value: settings.paper.fluting, onChanged: (v) => onChanged(settings.copyWith(paper: settings.paper.copyWith(fluting: v)))),
                     _moneyField(label: 'Glue (adhesive)', hint: 'Typical in India: Rs 20 to 35 per kg', value: settings.paper.adhesive, onChanged: (v) => onChanged(settings.copyWith(paper: settings.paper.copyWith(adhesive: v)))),
                   ]),

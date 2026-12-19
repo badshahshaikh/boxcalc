@@ -16,7 +16,6 @@ AppSettings defaultSettings() => const AppSettings(
       paper: PaperRates(
         kraftLiner: 36,
         whiteLiner: 57,
-        redLiner: 60,
         fluting: 30,
         adhesive: 25,
         kraftByQuality: {
