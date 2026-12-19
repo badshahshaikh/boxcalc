@@ -9,7 +9,7 @@ enum BuyerType { b2b, b2c }
 
 enum OrderStatus { draft, placed, confirmed, inProduction, dispatched, delivered, cancelled }
 
-enum SampleStatus { requested, approved, shipped, delivered, cancelled }
+enum SampleStatus { requested, approved, dispatched, shipped, delivered, closed, cancelled }
 
 extension UserRoleX on UserRole {
   String get label => switch (this) {
@@ -55,8 +55,10 @@ extension SampleStatusX on SampleStatus {
   String get label => switch (this) {
         SampleStatus.requested => 'Requested',
         SampleStatus.approved => 'Approved',
+        SampleStatus.dispatched => 'Dispatched',
         SampleStatus.shipped => 'Shipped',
         SampleStatus.delivered => 'Delivered',
+        SampleStatus.closed => 'Closed',
         SampleStatus.cancelled => 'Cancelled',
       };
 }

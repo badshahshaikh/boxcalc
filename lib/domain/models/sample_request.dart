@@ -10,6 +10,7 @@ class SampleRequest {
   final String address;
   final int ply;
   final String quality;
+  final PaperType paperType;
   final String? standardSizeId;
   final double? lengthIn;
   final double? widthIn;
@@ -26,6 +27,7 @@ class SampleRequest {
     required this.address,
     required this.ply,
     required this.quality,
+    this.paperType = PaperType.brown,
     this.standardSizeId,
     this.lengthIn,
     this.widthIn,
@@ -36,6 +38,48 @@ class SampleRequest {
     this.notes,
   });
 
+  SampleRequest copyWith({
+    String? id,
+    String? name,
+    String? phone,
+    String? address,
+    int? ply,
+    String? quality,
+    PaperType? paperType,
+    String? standardSizeId,
+    double? lengthIn,
+    double? widthIn,
+    double? heightIn,
+    Decimal? shippingOrPorterCharge,
+    SampleStatus? status,
+    DateTime? createdAt,
+    String? notes,
+  }) {
+    return SampleRequest(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      phone: phone ?? this.phone,
+      address: address ?? this.address,
+      ply: ply ?? this.ply,
+      quality: quality ?? this.quality,
+      paperType: paperType ?? this.paperType,
+      standardSizeId: standardSizeId ?? this.standardSizeId,
+      lengthIn: lengthIn ?? this.lengthIn,
+      widthIn: widthIn ?? this.widthIn,
+      heightIn: heightIn ?? this.heightIn,
+      shippingOrPorterCharge: shippingOrPorterCharge ?? this.shippingOrPorterCharge,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      notes: notes ?? this.notes,
+    );
+  }
+
+  String get sizeLabel {
+    if (lengthIn == null || widthIn == null || heightIn == null) return 'Custom size';
+    String fmt(double v) => v.toStringAsFixed(2).replaceAll(RegExp(r'\.?0+$'), '');
+    return '${fmt(lengthIn!)}x${fmt(widthIn!)}x${fmt(heightIn!)} in';
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
@@ -43,6 +87,7 @@ class SampleRequest {
         'address': address,
         'ply': ply,
         'quality': quality,
+        'paperType': paperType.name,
         'standardSizeId': standardSizeId,
         'lengthIn': lengthIn,
         'widthIn': widthIn,
@@ -61,6 +106,7 @@ class SampleRequest {
       address: json['address'] as String? ?? '',
       ply: (json['ply'] as num?)?.toInt() ?? 3,
       quality: json['quality'] as String? ?? 'Standard',
+      paperType: PaperTypeX.fromLegacyName(json['paperType'] as String?),
       standardSizeId: json['standardSizeId'] as String?,
       lengthIn: (json['lengthIn'] as num?)?.toDouble(),
       widthIn: (json['widthIn'] as num?)?.toDouble(),

@@ -14,7 +14,8 @@ class AdminRatesScreen extends StatelessWidget {
   final UserRole role;
   final CatalogConfigStore store;
   final ValueChanged<UserRole> onRoleChanged;
-  const AdminRatesScreen({super.key, required this.role, required this.store, required this.onRoleChanged});
+  final VoidCallback? onOpenSamples;
+  const AdminRatesScreen({super.key, required this.role, required this.store, required this.onRoleChanged, this.onOpenSamples});
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +52,20 @@ class AdminRatesScreen extends StatelessWidget {
                       ]),
                     )
                   else ...[
+                    if (onOpenSamples != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpace.gap),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: OutlinedButton.icon(
+                            key: const Key('open-sample-requests'),
+                            onPressed: onOpenSamples,
+                            icon: const Icon(Icons.inbox_outlined),
+                            label: const Text('View sample requests'),
+                          ),
+                        ),
+                      ),
                     _RatesCard(config: config, onSave: store.save),
                     const SizedBox(height: AppSpace.gap),
                     _PlyCard(config: config, onSave: store.save),

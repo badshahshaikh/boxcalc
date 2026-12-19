@@ -9,8 +9,9 @@ import '../widgets/ui_kit.dart';
 class ResultCard extends StatelessWidget {
   final CalculationResult result;
   final bool showDetailedBreakdown;
+  final VoidCallback? onBookSample;
 
-  const ResultCard({super.key, required this.result, required this.showDetailedBreakdown});
+  const ResultCard({super.key, required this.result, required this.showDetailedBreakdown, this.onBookSample});
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +108,19 @@ class ResultCard extends StatelessWidget {
                       StatusChip('${spec.printMethod.label} ${spec.printColours}c'),
                   ],
                 ),
+                if (onBookSample != null) ...[
+                  const SizedBox(height: AppSpace.x16),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: OutlinedButton.icon(
+                      key: const Key('result-book-sample'),
+                      onPressed: onBookSample,
+                      icon: const Icon(Icons.science_outlined),
+                      label: const Text('Book sample'),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

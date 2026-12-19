@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 
 import 'data/local/auth_local_repo.dart';
 import 'data/local/catalog_config_store.dart';
+import 'data/local/sample_store.dart';
 import 'domain/auth/permission.dart';
 import 'domain/models/enums.dart';
 import 'domain/models/standard_size_preset.dart';
 import 'engine/calculation_exception.dart';
 import 'engine/calculator.dart';
 import 'features/admin/admin_rates_screen.dart';
+import 'features/samples/admin_samples_screen.dart';
+import 'features/samples/sample_booking_screen.dart';
 import 'models/box_spec.dart';
 import 'models/breakdown.dart';
 import 'models/enums.dart';
@@ -29,6 +32,8 @@ class _BoxmanAppState extends State<BoxmanApp> {
   final SettingsStore _store = SettingsStore();
   final CatalogConfigStore _catalogStore = CatalogConfigStore();
   final AuthLocalRepo _authRepo = AuthLocalRepo();
+  final SampleStore _sampleStore = SampleStore();
+  final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
 
   UserRole _role = UserRole.customer;
   int _tab = 0;
@@ -55,6 +60,7 @@ class _BoxmanAppState extends State<BoxmanApp> {
     _catalogStore.addListener(_onCatalogChanged);
     _store.load();
     _catalogStore.load();
+    _sampleStore.load();
     _loadRole();
   }
 
@@ -70,6 +76,7 @@ class _BoxmanAppState extends State<BoxmanApp> {
     _catalogStore.removeListener(_onCatalogChanged);
     _store.dispose();
     _catalogStore.dispose();
+    _sampleStore.dispose();
     super.dispose();
   }
 
@@ -134,12 +141,19 @@ class _BoxmanAppState extends State<BoxmanApp> {
     setState(() => _role = role);
   }
 
+  void _openBookSample({SampleBookingPrefill? prefill}) {
+    _navKey.currentState?.push(MaterialPageRoute(
+      builder: (_) => SampleBookingScreen(config: _catalogStore.config, store: _sampleStore, prefill: prefill),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: Listenable.merge([_store, _catalogStore]),
       builder: (context, _) {
         return MaterialApp(
+          navigatorKey: _navKey,
           title: 'Boxman',
           debugShowCheckedModeBanner: false,
           theme: buildLightTheme(),
@@ -181,6 +195,15 @@ class _BoxmanAppState extends State<BoxmanApp> {
           },
           onSelectPreset: _applyPreset,
           onDismissDemo: () => _catalogStore.save(config.copyWith(showDemoOnboarding: false)),
+          onBookSample: () => _openBookSample(),
+          onBookSamplePreset: (preset) => _openBookSample(prefill: SampleBookingPrefill(
+            standardSizeId: preset.id,
+            lengthIn: preset.lengthIn,
+            widthIn: preset.widthIn,
+            heightIn: preset.heightIn,
+            ply: preset.defaultPly,
+            paperType: preset.defaultPaper,
+          )),
         );
       case 1:
         return UniversalBoxScreen(
@@ -192,11 +215,26 @@ class _BoxmanAppState extends State<BoxmanApp> {
           error: _error,
           onCalculate: _calculate,
           onBack: () => setState(() => _tab = 0),
+          onBookSample: () => _openBookSample(prefill: SampleBookingPrefill(
+            lengthIn: _spec.length,
+            widthIn: _spec.width,
+            heightIn: _spec.height,
+            ply: switch (_spec.grade) { BoardGrade.mono => 1, BoardGrade.ply3 => 3, BoardGrade.ply5 => 5, BoardGrade.ply7 => 7 },
+            paperType: _spec.color == BoxColor.white ? PaperType.white : PaperType.brown,
+            quality: _spec.quality,
+          )),
         );
       case 2:
         return const _HistoryEmptyState();
       default:
-        return AdminRatesScreen(role: _role, store: _catalogStore, onRoleChanged: _setRole);
+        return AdminRatesScreen(
+          role: _role,
+          store: _catalogStore,
+          onRoleChanged: _setRole,
+          onOpenSamples: () => _navKey.currentState?.push(MaterialPageRoute(
+            builder: (_) => AdminSamplesScreen(role: _role, store: _sampleStore),
+          )),
+        );
     }
   }
 

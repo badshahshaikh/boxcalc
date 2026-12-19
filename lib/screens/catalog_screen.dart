@@ -16,6 +16,8 @@ class CatalogScreen extends StatelessWidget {
   final ValueChanged<UserRole> onRoleChanged;
   final ValueChanged<StandardSizePreset> onSelectPreset;
   final VoidCallback onDismissDemo;
+  final VoidCallback? onBookSample;
+  final void Function(StandardSizePreset preset)? onBookSamplePreset;
 
   const CatalogScreen({
     super.key,
@@ -25,6 +27,8 @@ class CatalogScreen extends StatelessWidget {
     required this.onRoleChanged,
     required this.onSelectPreset,
     required this.onDismissDemo,
+    this.onBookSample,
+    this.onBookSamplePreset,
   });
 
   @override
@@ -53,6 +57,18 @@ class CatalogScreen extends StatelessWidget {
                     const SizedBox(height: AppSpace.gap),
                   ],
                   WhatsAppSupportButton(phoneNumber: config.whatsappNumber, message: config.whatsappDefaultMessage),
+                  const SizedBox(height: AppSpace.x12),
+                  if (onBookSample != null)
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        key: const Key('catalog-book-sample'),
+                        onPressed: onBookSample,
+                        icon: const Icon(Icons.science_outlined),
+                        label: const Text('Book sample'),
+                      ),
+                    ),
                   const SizedBox(height: AppSpace.x16),
                   Text('Standard sizes', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 4),
@@ -98,7 +114,7 @@ class CatalogScreen extends StatelessWidget {
         runSpacing: gap,
         children: [
           for (final preset in presets)
-            SizedBox(width: tileWidth, child: _PresetCard(preset: preset, onTap: () => onSelectPreset(preset))),
+            SizedBox(width: tileWidth, child: _PresetCard(preset: preset, onTap: () => onSelectPreset(preset), onBookSample: onBookSamplePreset == null ? null : () => onBookSamplePreset!(preset))),
         ],
       );
     });
@@ -108,7 +124,8 @@ class CatalogScreen extends StatelessWidget {
 class _PresetCard extends StatelessWidget {
   final StandardSizePreset preset;
   final VoidCallback onTap;
-  const _PresetCard({required this.preset, required this.onTap});
+  final VoidCallback? onBookSample;
+  const _PresetCard({required this.preset, required this.onTap, this.onBookSample});
 
   @override
   Widget build(BuildContext context) {
@@ -142,6 +159,17 @@ class _PresetCard extends StatelessWidget {
               ]),
               const SizedBox(height: 6),
               Text('${preset.defaultPly} ply ? ${preset.defaultPaper.label} paper', style: TextStyle(fontSize: 12, color: c.muted)),
+              if (onBookSample != null) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 34,
+                  child: OutlinedButton(
+                    key: Key('preset-book-sample-${preset.id}'),
+                    onPressed: onBookSample,
+                    child: const Text('Book sample', style: TextStyle(fontSize: 12)),
+                  ),
+                ),
+              ],
             ]),
           ),
         ),

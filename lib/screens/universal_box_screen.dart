@@ -26,6 +26,7 @@ class UniversalBoxScreen extends StatelessWidget {
   final String? error;
   final VoidCallback onCalculate;
   final VoidCallback onBack;
+  final VoidCallback? onBookSample;
 
   const UniversalBoxScreen({
     super.key,
@@ -37,6 +38,7 @@ class UniversalBoxScreen extends StatelessWidget {
     required this.error,
     required this.onCalculate,
     required this.onBack,
+    this.onBookSample,
   });
 
   void _update(BoxSpec next) => onSpecChanged(next);
@@ -375,11 +377,24 @@ class UniversalBoxScreen extends StatelessWidget {
             child: const Text('Calculate price'),
           ),
         ),
+        if (onBookSample != null) ...[
+          const SizedBox(height: AppSpace.x12),
+          SizedBox(
+            height: 48,
+            child: OutlinedButton.icon(
+              key: const Key('calculator-book-sample'),
+              onPressed: onBookSample,
+              icon: const Icon(Icons.science_outlined),
+              label: const Text('Book sample'),
+            ),
+          ),
+        ],
         if (error != null) ErrorBanner(message: error!),
         if (result != null)
           ResultCard(
             result: result!,
             showDetailedBreakdown: settings.showDetailedBreakdown,
+            onBookSample: onBookSample,
           ),
         Padding(
           padding: const EdgeInsets.only(top: AppSpace.x16),
