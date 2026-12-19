@@ -29,20 +29,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Board grade'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('calculate-button')),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.byKey(const Key('calculate-button')));
+    final calc = find.byKey(const Key('calculate-button'));
+    await tester.scrollUntilVisible(calc, 300, scrollable: find.byType(Scrollable).first);
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('result-card')),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.tap(calc, warnIfMissed: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    final resultCard = find.byKey(const Key('result-card'));
+    await tester.scrollUntilVisible(resultCard, 300, scrollable: find.byType(Scrollable).first);
+    expect(resultCard, findsOneWidget);
     expect(find.text('Calculation result'), findsOneWidget);
-    expect(find.textContaining('Order total'), findsWidgets);
+    expect(find.textContaining('ORDER TOTAL'), findsWidgets);
 
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pump(const Duration(milliseconds: 100));

@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import 'engine/calculation_exception.dart';
@@ -10,6 +11,7 @@ import 'screens/settings_screen.dart';
 import 'screens/universal_box_screen.dart';
 import 'settings/settings_store.dart';
 import 'widgets/app_theme.dart';
+import 'widgets/ui_kit.dart';
 
 class BoxmanApp extends StatefulWidget {
   const BoxmanApp({super.key});
@@ -89,13 +91,15 @@ class _BoxmanAppState extends State<BoxmanApp> {
   }
 
   Future<void> _confirmReset() async {
+    final c = context.colors;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppPalette.surface,
-        title: const Text('Reset all settings?'),
-        content: const Text(
+        backgroundColor: c.surface,
+        title: Text('Reset all settings?', style: TextStyle(color: c.text)),
+        content: Text(
           'Every rate, factor and allowance returns to its default value.',
+          style: TextStyle(color: c.muted),
         ),
         actions: [
           TextButton(
@@ -103,6 +107,7 @@ class _BoxmanAppState extends State<BoxmanApp> {
             child: const Text('Cancel'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: c.danger, foregroundColor: c.onAccent),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Reset'),
           ),
@@ -120,10 +125,18 @@ class _BoxmanAppState extends State<BoxmanApp> {
         return MaterialApp(
           title: 'Boxman',
           debugShowCheckedModeBanner: false,
-          theme: buildTheme(),
-          home: Scaffold(
-            body: SafeArea(child: _body()),
-            bottomNavigationBar: _navigation(),
+          theme: buildLightTheme(),
+          darkTheme: buildDarkTheme(),
+          themeMode: ThemeMode.system,
+          home: Builder(
+            builder: (context) {
+              final c = context.colors;
+              return Scaffold(
+                backgroundColor: c.background,
+                body: SafeArea(child: _body()),
+                bottomNavigationBar: _navigation(context),
+              );
+            },
           ),
         );
       },
@@ -169,6 +182,8 @@ class _BoxmanAppState extends State<BoxmanApp> {
           onCalculate: _calculate,
           onBack: () => setState(() => _tab = 0),
         );
+      case 2:
+        return const _HistoryEmptyState();
       default:
         return SettingsScreen(
           settings: _store.settings,
@@ -179,30 +194,103 @@ class _BoxmanAppState extends State<BoxmanApp> {
     }
   }
 
-  Widget _navigation() {
-    return BottomNavigationBar(
-      currentIndex: _tab,
-      onTap: (index) => setState(() {
-        _tab = index;
-        if (index == 0) _comingNext = null;
-      }),
-      backgroundColor: AppPalette.surface,
-      selectedItemColor: AppPalette.gold,
-      unselectedItemColor: AppPalette.muted,
-      selectedFontSize: 12,
-      unselectedFontSize: 12,
-      items: const [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.grid_view_outlined),
-          label: 'Catalog',
+  Widget _navigation(BuildContext context) {
+    final c = context.colors;
+    Widget icon(IconData outlined, IconData filled, bool selected) {
+      return AnimatedContainer(
+        duration: AppMotion.duration(context),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? c.accentSoft : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadius.chip),
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.calculate_outlined),
-          label: 'Calculate',
+        child: Icon(selected ? filled : outlined, size: 22),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(top: BorderSide(color: c.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: BottomNavigationBar(
+          currentIndex: _tab,
+          onTap: (index) => setState(() {
+            _tab = index;
+            if (index == 0) _comingNext = null;
+          }),
+          backgroundColor: c.surface,
+          selectedItemColor: c.accent,
+          unselectedItemColor: c.muted,
+          selectedFontSize: 12,
+          unselectedFontSize: 12,
+          elevation: 0,
+          type: BottomNavigationBarType.fixed,
+          items: [
+            BottomNavigationBarItem(
+              icon: icon(Icons.grid_view_outlined, Icons.grid_view_rounded, _tab == 0),
+              label: 'Catalog',
+            ),
+            BottomNavigationBarItem(
+              icon: icon(Icons.calculate_outlined, Icons.calculate, _tab == 1),
+              label: 'Calculate',
+            ),
+            BottomNavigationBarItem(
+              icon: icon(Icons.history_outlined, Icons.history, _tab == 2),
+              label: 'History',
+            ),
+            BottomNavigationBarItem(
+              icon: icon(Icons.settings_outlined, Icons.settings, _tab == 3),
+              label: 'Settings',
+            ),
+          ],
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.settings_outlined),
-          label: 'Settings',
+      ),
+    );
+  }
+}
+
+class _HistoryEmptyState extends StatelessWidget {
+  const _HistoryEmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ListView(
+      padding: const EdgeInsets.all(AppSpace.screen),
+      children: [
+        const AppPage(
+          child: AppHeader(
+            title: 'History',
+            subtitle: 'Your recent calculations will appear here.',
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 60),
+          child: Center(
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: c.surface2,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(color: c.line),
+              ),
+              child: Icon(Icons.history, color: c.muted, size: 32),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpace.x16),
+          child: Center(
+            child: Text(
+              'No calculations yet.\nRun a calculation to see it here later.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: c.muted, fontSize: 14, height: 1.5),
+            ),
+          ),
         ),
       ],
     );

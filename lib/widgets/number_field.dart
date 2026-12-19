@@ -1,5 +1,8 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+import 'app_theme.dart';
 
 class NumberField extends StatefulWidget {
   final String label;
@@ -79,8 +82,9 @@ class _NumberFieldState extends State<NumberField> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: AppSpace.x12),
       child: TextField(
         controller: _controller,
         focusNode: _focus,
@@ -93,6 +97,7 @@ class _NumberFieldState extends State<NumberField> {
           ),
         ],
         onChanged: _onChanged,
+        style: TextStyle(fontSize: 14, color: c.text, fontFeatures: const [FontFeature.tabularFigures()]),
         decoration: InputDecoration(
           labelText: widget.label,
           suffixText: widget.suffix,

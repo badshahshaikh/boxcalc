@@ -86,6 +86,12 @@ extension QualityX on Quality {
         Quality.standard => 'Standard',
         Quality.premium => 'Premium',
       };
+
+  String get shortLabel => switch (this) {
+        Quality.economy => 'Eco',
+        Quality.standard => 'Std',
+        Quality.premium => 'Prem',
+      };
 }
 
 extension FluteTypeX on FluteType {

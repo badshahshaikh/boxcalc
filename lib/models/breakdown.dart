@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'box_spec.dart';
 import 'enums.dart';
 import 'settings.dart';
@@ -346,8 +347,13 @@ class CalculationResult {
   int get quantity => spec.quantity;
 }
 
-String money(double value) => '₹${value.toStringAsFixed(2)}';
 
-String q(double value) => value.toStringAsFixed(2);
+final NumberFormat _inr = NumberFormat.currency(locale: 'en_IN', symbol: '\u20B9', decimalDigits: 2);
+final NumberFormat _num2 = NumberFormat.decimalPattern('en_IN')..minimumFractionDigits = 0..maximumFractionDigits = 2;
+final NumberFormat _num4 = NumberFormat.decimalPattern('en_IN')..minimumFractionDigits = 0..maximumFractionDigits = 4;
 
-String q4(double value) => value.toStringAsFixed(4);
+String money(double value) => _inr.format(value);
+
+String q(double value) => _num2.format(value);
+
+String q4(double value) => _num4.format(value);

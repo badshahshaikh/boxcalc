@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../models/box_spec.dart';
@@ -48,185 +49,385 @@ class UniversalBoxScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+    return LayoutBuilder(builder: (context, constraints) {
+      final wide = constraints.maxWidth >= AppSpace.twoColumnBreak;
+      return ListView(
+        padding: const EdgeInsets.all(AppSpace.screen),
+        children: [
+          AppPage(
+            child: AppHeader(
+              title: 'Universal Box',
+              subtitle: 'Custom size and spec',
+              onBack: onBack,
+            ),
+          ),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: AppSpace.maxContentWidth + 200),
+              child: wide ? _wide(context) : _narrow(context),
+            ),
+          ),
+        ],
+      );
+    });
+  }
+
+  Widget _narrow(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: _blocks(context, wide: false));
+  }
+
+  Widget _wide(BuildContext context) {
+    final left = <Widget>[
+      _dimsCard(context),
+      const SizedBox(height: AppSpace.gap),
+      _boardCard(context),
+      const SizedBox(height: AppSpace.gap),
+      _shapeCard(context),
+    ];
+    final right = <Widget>[
+      _colorCard(context),
+      const SizedBox(height: AppSpace.gap),
+      _qualityCard(context),
+      const SizedBox(height: AppSpace.gap),
+      _printCard(context),
+      const SizedBox(height: AppSpace.gap),
+      _orderCard(context),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppHeader(
-          title: 'Universal Box',
-          subtitle: 'Fill in your requirement',
-          onBack: onBack,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Column(children: left)),
+            const SizedBox(width: AppSpace.gap),
+            Expanded(child: Column(children: right)),
+          ],
         ),
+        const SizedBox(height: AppSpace.x16),
+        _actionArea(context),
+      ],
+    );
+  }
+
+  List<Widget> _blocks(BuildContext context, {required bool wide}) {
+    return [
+      _dimsCard(context),
+      const SizedBox(height: AppSpace.gap),
+      _boardCard(context),
+      const SizedBox(height: AppSpace.gap),
+      _colorCard(context),
+      const SizedBox(height: AppSpace.gap),
+      _shapeCard(context),
+      const SizedBox(height: AppSpace.gap),
+      _qualityCard(context),
+      const SizedBox(height: AppSpace.gap),
+      _printCard(context),
+      const SizedBox(height: AppSpace.gap),
+      _orderCard(context),
+      const SizedBox(height: AppSpace.x16),
+      _actionArea(context),
+    ];
+  }
+
+  Widget _dimsCard(BuildContext context) {
+    final c = context.colors;
+    return BentoCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SectionTitle(
           number: 1,
-          title: 'Size of box',
-          hint: 'Internal size of the box.',
+          title: 'Dimensions',
+          hint: 'Internal box size.',
           trailing: Segmented<DimensionUnit>(
             value: spec.unit,
-            options: const [
-              (DimensionUnit.inch, 'inch'),
-              (DimensionUnit.mm, 'mm'),
-            ],
+            options: const [(DimensionUnit.inch, 'inch'), (DimensionUnit.mm, 'mm')],
             onChanged: _changeUnit,
           ),
         ),
-        Row(
-          children: [
-            Expanded(
-              child: NumberField(
-                key: ValueKey('L-${spec.unit}'),
-                label: 'Length (${spec.unit.label})',
-                value: spec.length,
-                min: 0.0001,
-                onChanged: (v) => _update(spec.copyWith(length: v)),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: NumberField(
-                key: ValueKey('W-${spec.unit}'),
-                label: 'Width (${spec.unit.label})',
-                value: spec.width,
-                min: 0.0001,
-                onChanged: (v) => _update(spec.copyWith(width: v)),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: NumberField(
-                key: ValueKey('H-${spec.unit}'),
-                label: 'Height (${spec.unit.label})',
-                value: spec.height,
-                min: 0.0001,
-                onChanged: (v) => _update(spec.copyWith(height: v)),
-              ),
-            ),
-          ],
-        ),
-        const SectionTitle(
-          number: 2,
-          title: 'Board grade',
-          hint: 'Pick by the board cross-section.',
-        ),
-        for (final grade in BoardGrade.values)
-          WideOptionCard(
-            selected: spec.grade == grade,
-            title: grade.label,
-            subtitle: grade == BoardGrade.mono
-                ? 'Single layer, uses Mono GSM and rate'
-                : '${grade.plyCount} layers of board',
-            illustration: BoxIllustration(
-              switch (grade) {
+        NumberField(label: 'Length', value: spec.length, suffix: spec.unit.label, min: 0.01, onChanged: (v) => _update(spec.copyWith(length: v))),
+        NumberField(label: 'Width', value: spec.width, suffix: spec.unit.label, min: 0.01, onChanged: (v) => _update(spec.copyWith(width: v))),
+        NumberField(label: 'Height', value: spec.height, suffix: spec.unit.label, min: 0.01, onChanged: (v) => _update(spec.copyWith(height: v))),
+        Text('Enter the internal size of the box.', style: TextStyle(color: c.muted, fontSize: 12)),
+      ]),
+    );
+  }
+
+  Widget _boardCard(BuildContext context) {
+    return BentoCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SectionTitle(number: 2, title: 'Board grade'),
+        _grid(context, [
+          for (final grade in BoardGrade.values)
+            OptionCard(
+              illustration: BoxIllustration(switch (grade) {
                 BoardGrade.mono => IllustrationKind.mono,
                 BoardGrade.ply3 => IllustrationKind.ply3,
                 BoardGrade.ply5 => IllustrationKind.ply5,
                 BoardGrade.ply7 => IllustrationKind.ply7,
+              }, width: 84, height: 52),
+              title: grade == BoardGrade.mono ? 'Mono' : grade.label,
+              subtitle: switch (grade) {
+                BoardGrade.mono => 'Single sheet',
+                BoardGrade.ply3 => 'Light duty',
+                BoardGrade.ply5 => 'Strong',
+                BoardGrade.ply7 => 'Heavy duty',
               },
-              width: 100,
-              height: 44,
+              selected: spec.grade == grade,
+              onTap: () => _update(spec.copyWith(grade: grade)),
             ),
-            onTap: () => _update(spec.copyWith(grade: grade)),
-          ),
+        ], columns: 2),
+      ]),
+    );
+  }
+
+  Widget _colorCard(BuildContext context) {
+    return BentoCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SectionTitle(number: 3, title: 'Outer colour'),
+        _grid(context, [
+          for (final color in BoxColor.values)
+            OptionCard(
+              illustration: BoxIllustration(switch (color) {
+                BoxColor.brown => IllustrationKind.boxBrown,
+                BoxColor.white => IllustrationKind.boxWhite,
+                BoxColor.red => IllustrationKind.boxRed,
+              }, width: 84, height: 64),
+              title: color.label,
+              selected: spec.color == color,
+              onTap: () => _update(spec.copyWith(color: color)),
+            ),
+        ], columns: 3),
+      ]),
+    );
+  }
+
+  Widget _shapeCard(BuildContext context) {
+    return BentoCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SectionTitle(number: 4, title: 'Box style'),
+        _grid(context, [
+          for (final shape in CartonShape.values)
+            OptionCard(
+              illustration: BoxIllustration(switch (shape) {
+                CartonShape.rsc => IllustrationKind.shapeRsc,
+                CartonShape.tray => IllustrationKind.shapeTray,
+                CartonShape.flat => IllustrationKind.shapeFlat,
+              }, width: 84, height: 64),
+              title: shape.label,
+              subtitle: shape == CartonShape.rsc ? 'Ready' : 'Coming next',
+              selected: spec.shape == shape,
+              enabled: shape == CartonShape.rsc,
+              onTap: () => _update(spec.copyWith(shape: shape)),
+            ),
+        ], columns: 3),
+      ]),
+    );
+  }
+
+  Widget _qualityCard(BuildContext context) {
+    return BentoCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SectionTitle(number: 5, title: 'Paper quality'),
+        _grid(context, [
+          for (final quality in Quality.values)
+            OptionCard(
+              illustration: SizedBox(
+                height: 52,
+                child: Center(
+                  child: Text(
+                    quality.shortLabel,
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: spec.quality == quality ? context.colors.accent : context.colors.muted),
+                  ),
+                ),
+              ),
+              title: quality.label,
+              subtitle: switch (quality) {
+                Quality.economy => 'Lighter',
+                Quality.standard => 'Balanced',
+                Quality.premium => 'Heavier',
+              },
+              selected: spec.quality == quality,
+              onTap: () => _update(spec.copyWith(quality: quality)),
+            ),
+        ], columns: 3),
+      ]),
+    );
+  }
+
+  Widget _grid(BuildContext context, List<Widget> children, {required int columns}) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final totalGap = AppSpace.gap * (columns - 1);
+      final tileWidth = (constraints.maxWidth - totalGap) / columns;
+      return Wrap(
+        spacing: AppSpace.gap,
+        runSpacing: AppSpace.gap,
+        children: [for (final child in children) SizedBox(width: tileWidth, child: child)],
+      );
+    });
+  }
+
+  Widget _printCard(BuildContext context) {
+    final c = context.colors;
+    final methodSetting = settings.printing.method(spec.printMethod);
+    final belowMin = spec.printMethod != PrintMethod.none &&
+        methodSetting.minimumQuantity > 0 &&
+        spec.quantity < methodSetting.minimumQuantity;
+
+    return BentoCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const SectionTitle(
-          number: 3,
-          title: 'Colour of box',
-          hint: 'Colour of the outer paper.',
+          number: 6,
+          title: 'Printing',
+          hint: 'Optional. Rates are indicative - replace with your printer\'s quote in Settings.',
         ),
-        Row(
-          children: [
-            for (final color in BoxColor.values)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: OptionCard(
-                    selected: spec.color == color,
-                    title: color.label,
-                    illustration: BoxIllustration(
-                      switch (color) {
-                        BoxColor.brown => IllustrationKind.boxBrown,
-                        BoxColor.white => IllustrationKind.boxWhite,
-                        BoxColor.red => IllustrationKind.boxRed,
-                      },
-                      width: 88,
-                      height: 58,
-                    ),
-                    onTap: () => _update(spec.copyWith(color: color)),
-                  ),
+        _grid(context, [
+          for (final method in PrintMethod.values)
+            OptionCard(
+              selected: spec.printMethod == method,
+              title: method == PrintMethod.none ? 'None' : method.label,
+              subtitle: method == PrintMethod.none
+                  ? 'No print'
+                  : (settings.printing.method(method).enabled ? null : 'Disabled'),
+              illustration: SizedBox(
+                height: 44,
+                child: Icon(
+                  switch (method) {
+                    PrintMethod.none => Icons.block_outlined,
+                    PrintMethod.flexo => Icons.layers_outlined,
+                    PrintMethod.offsetLitho => Icons.photo_outlined,
+                    PrintMethod.digital => Icons.print_outlined,
+                  },
+                  color: spec.printMethod == method ? c.accent : c.muted,
+                  size: 28,
                 ),
               ),
-          ],
-        ),
-        const SectionTitle(number: 4, title: 'Shape of box'),
-        Row(
-          children: [
-            for (final shape in CartonShape.values)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: OptionCard(
-                    selected: spec.shape == shape,
-                    enabled: shape == CartonShape.rsc,
-                    title: shape.label,
-                    subtitle: shape == CartonShape.rsc ? 'Available' : 'Coming next',
-                    illustration: BoxIllustration(
-                      switch (shape) {
-                        CartonShape.rsc => IllustrationKind.shapeRsc,
-                        CartonShape.tray => IllustrationKind.shapeTray,
-                        CartonShape.flat => IllustrationKind.shapeFlat,
-                      },
-                      width: 88,
-                      height: 48,
-                    ),
-                    onTap: () => _update(spec.copyWith(shape: shape)),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SectionTitle(number: 5, title: 'Quality'),
-        Row(
-          children: [
-            for (final quality in Quality.values)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: OptionCard(
-                    selected: spec.quality == quality,
-                    title: quality.label,
-                    illustration: const SizedBox(height: 34),
-                    onTap: () => _update(spec.copyWith(quality: quality)),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        _printSection(),
-        const SectionTitle(number: 7, title: 'Shipping'),
-        if (settings.shipping.cities.isEmpty)
-          const InputDecorator(
-            decoration: InputDecoration(labelText: 'Deliver to'),
-            child: Text(
-              'Add a city in Settings first',
-              style: TextStyle(color: AppPalette.muted),
+              onTap: () {
+                final nextColours = method.usesColours ? spec.printColours : 1;
+                _update(spec.copyWith(printMethod: method, printColours: nextColours.clamp(1, 4)));
+              },
             ),
-          )
-        else
-          DropdownButtonFormField<String>(
-            initialValue: settings.shipping.cities
-                    .any((c) => c.name == spec.city)
-                ? spec.city
-                : settings.shipping.cities.first.name,
-            decoration: const InputDecoration(labelText: 'Deliver to'),
-            dropdownColor: AppPalette.surface,
-            style: const TextStyle(color: AppPalette.foreground),
-            items: [
-              for (final city in settings.shipping.cities)
-                DropdownMenuItem(value: city.name, child: Text(city.name)),
-            ],
-            onChanged: (value) {
-              if (value != null) _update(spec.copyWith(city: value));
-            },
-          ),
-        const SectionTitle(number: 8, title: 'Quantity'),
+        ], columns: 2),
+        if (spec.printMethod != PrintMethod.none) ...[
+          const SizedBox(height: AppSpace.x16),
+          Text('Number of colours', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.text)),
+          const SizedBox(height: AppSpace.x8),
+          if (spec.printMethod.usesColours)
+            _grid(context, [
+              for (final n in const [1, 2, 3, 4])
+                OptionCard(
+                  selected: spec.printColours == n,
+                  title: '$n',
+                  subtitle: n == 1 ? 'colour' : 'colours',
+                  illustration: SizedBox(
+                    height: 28,
+                    child: Center(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List.generate(n, (i) => Container(
+                          width: 10,
+                          height: 10,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          decoration: BoxDecoration(
+                            color: [c.accent, const Color(0xFF4EA1D3), const Color(0xFF6CC070), c.warning][i],
+                            shape: BoxShape.circle,
+                          ),
+                        )),
+                      ),
+                    ),
+                  ),
+                  onTap: () => _update(spec.copyWith(printColours: n)),
+                ),
+            ], columns: 4)
+          else
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpace.x12),
+              decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(AppRadius.control), border: Border.all(color: c.line)),
+              child: Text('Full colour (process print).', style: TextStyle(color: c.muted, fontSize: 12)),
+            ),
+          const SizedBox(height: AppSpace.x16),
+          Text('Print coverage', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.text)),
+          const SizedBox(height: AppSpace.x8),
+          _grid(context, [
+            for (final coverage in PrintCoverage.values)
+              OptionCard(
+                selected: spec.printCoverage == coverage,
+                title: coverage.label,
+                illustration: SizedBox(
+                  height: 34,
+                  child: Center(
+                    child: Container(
+                      width: 54,
+                      height: 24,
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), border: Border.all(color: c.line), color: c.surface2),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          width: switch (coverage) { PrintCoverage.light => 16.0, PrintCoverage.medium => 30.0, PrintCoverage.heavy => 54.0 },
+                          decoration: BoxDecoration(color: c.accent.withValues(alpha: .45), borderRadius: BorderRadius.circular(3)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                onTap: () => _update(spec.copyWith(printCoverage: coverage)),
+              ),
+          ], columns: 3),
+          const SizedBox(height: AppSpace.x16),
+          Text('Faces printed', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.text)),
+          const SizedBox(height: AppSpace.x8),
+          _grid(context, [
+            for (final faces in const [1, 2, 3, 4])
+              OptionCard(
+                selected: spec.printFaces == faces,
+                title: '$faces',
+                subtitle: faces == 1 ? 'face' : 'faces',
+                illustration: SizedBox(
+                  height: 28,
+                  child: Icon(Icons.crop_square, size: 18 + (faces * 2.0), color: spec.printFaces == faces ? c.accent : c.muted),
+                ),
+                onTap: () => _update(spec.copyWith(printFaces: faces)),
+              ),
+          ], columns: 4),
+          if (belowMin)
+            Container(
+              margin: const EdgeInsets.only(top: AppSpace.x12),
+              padding: const EdgeInsets.all(AppSpace.x12),
+              decoration: BoxDecoration(color: c.warning.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(AppRadius.control), border: Border.all(color: c.warning.withValues(alpha: 0.3))),
+              child: Text(
+                'Quantity is below the ${spec.printMethod.label} minimum (${methodSetting.minimumQuantity} pcs). A small-order premium (${_fmt(methodSetting.smallOrderPremiumPercent)}%) is applied. Rates are indicative - replace with your printer\'s quote in Settings.',
+                style: TextStyle(color: c.text, fontSize: 12),
+              ),
+            ),
+          if (!methodSetting.enabled)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpace.x12),
+              child: Text('This print method is disabled in Settings.', style: TextStyle(color: c.danger, fontSize: 12)),
+            ),
+        ],
+      ]),
+    );
+  }
+
+  Widget _orderCard(BuildContext context) {
+    final c = context.colors;
+    return BentoCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SectionTitle(number: 7, title: 'Delivery & quantity'),
+        DropdownButtonFormField<String>(
+          key: ValueKey('city-${spec.city}'),
+          initialValue: settings.shipping.cities.any((x) => x.name == spec.city) ? spec.city : null,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'City'),
+          items: [
+            for (final city in settings.shipping.cities)
+              DropdownMenuItem(value: city.name, child: Text(city.name, overflow: TextOverflow.ellipsis)),
+          ],
+          onChanged: (value) {
+            if (value != null) _update(spec.copyWith(city: value));
+          },
+        ),
+        const SizedBox(height: AppSpace.x12),
         NumberField(
           label: 'Number of boxes',
           value: spec.quantity.toDouble(),
@@ -234,11 +435,23 @@ class UniversalBoxScreen extends StatelessWidget {
           min: 1,
           onChanged: (v) => _update(spec.copyWith(quantity: v.round())),
         ),
-        const SizedBox(height: 22),
-        ElevatedButton(
-          key: const Key('calculate-button'),
-          onPressed: onCalculate,
-          child: const Text('Calculate'),
+        Text('Shipping is charged by city rate in Settings.', style: TextStyle(color: c.muted, fontSize: 12)),
+      ]),
+    );
+  }
+
+  Widget _actionArea(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 52,
+          child: ElevatedButton(
+            key: const Key('calculate-button'),
+            onPressed: onCalculate,
+            child: const Text('Calculate price'),
+          ),
         ),
         if (error != null) ErrorBanner(message: error!),
         if (result != null)
@@ -246,244 +459,14 @@ class UniversalBoxScreen extends StatelessWidget {
             result: result!,
             showDetailedBreakdown: settings.showDetailedBreakdown,
           ),
-        const Padding(
-          padding: EdgeInsets.only(top: 18),
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpace.x16),
           child: Text(
-            'Shape options other than RSC are coming next. All rates come from '
-            'Settings - edit or reset them there.',
-            style: TextStyle(color: AppPalette.muted, fontSize: 12),
+            'Shape options other than RSC are coming next. All rates come from Settings - edit or reset them there.',
+            style: TextStyle(color: c.muted, fontSize: 12),
+            textAlign: TextAlign.center,
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _printSection() {
-    final methodSetting = settings.printing.method(spec.printMethod);
-    final belowMin = spec.printMethod != PrintMethod.none &&
-        methodSetting.minimumQuantity > 0 &&
-        spec.quantity < methodSetting.minimumQuantity;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SectionTitle(
-          number: 6,
-          title: 'Printing on the box',
-          hint: 'Optional. Rates are indicative - replace with your printer\'s quote in Settings.',
-        ),
-        Row(
-          children: [
-            for (final method in PrintMethod.values)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: OptionCard(
-                    selected: spec.printMethod == method,
-                    title: method == PrintMethod.none ? 'None' : method.label,
-                    subtitle: method == PrintMethod.none
-                        ? 'No print'
-                        : (settings.printing.method(method).enabled
-                            ? null
-                            : 'Disabled'),
-                    illustration: SizedBox(
-                      height: 44,
-                      child: Icon(
-                        switch (method) {
-                          PrintMethod.none => Icons.block_outlined,
-                          PrintMethod.flexo => Icons.layers_outlined,
-                          PrintMethod.offsetLitho => Icons.photo_library_outlined,
-                          PrintMethod.digital => Icons.print_outlined,
-                        },
-                        color: spec.printMethod == method
-                            ? AppPalette.gold
-                            : AppPalette.muted,
-                        size: 28,
-                      ),
-                    ),
-                    onTap: () {
-                      final nextColours = method.usesColours ? spec.printColours : 1;
-                      _update(spec.copyWith(
-                        printMethod: method,
-                        printColours: nextColours.clamp(1, 4),
-                      ));
-                    },
-                  ),
-                ),
-              ),
-          ],
-        ),
-        if (spec.printMethod != PrintMethod.none) ...[
-          const SizedBox(height: 10),
-          const Text(
-            'Number of colours',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          if (spec.printMethod.usesColours)
-            Row(
-              children: [
-                for (final c in const [1, 2, 3, 4])
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: OptionCard(
-                        selected: spec.printColours == c,
-                        title: '$c',
-                        subtitle: c == 1 ? 'colour' : 'colours',
-                        illustration: SizedBox(
-                          height: 28,
-                          child: Center(
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: List.generate(
-                                c,
-                                (i) => Container(
-                                  width: 10,
-                                  height: 10,
-                                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                                  decoration: BoxDecoration(
-                                    color: [
-                                      AppPalette.gold,
-                                      const Color(0xFF4EA1D3),
-                                      const Color(0xFF6CC070),
-                                      AppPalette.red,
-                                    ][i],
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        onTap: () => _update(spec.copyWith(printColours: c)),
-                      ),
-                    ),
-                  ),
-              ],
-            )
-          else
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppPalette.surface2,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppPalette.line),
-              ),
-              child: const Text(
-                'Full colour (process print).',
-                style: TextStyle(color: AppPalette.muted, fontSize: 12),
-              ),
-            ),
-          const SizedBox(height: 10),
-          const Text(
-            'Print coverage',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              for (final coverage in PrintCoverage.values)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: OptionCard(
-                      selected: spec.printCoverage == coverage,
-                      title: coverage.label,
-                      illustration: SizedBox(
-                        height: 34,
-                        child: Center(
-                          child: Container(
-                            width: 54,
-                            height: 24,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: AppPalette.line),
-                              color: AppPalette.surface2,
-                            ),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Container(
-                                width: switch (coverage) {
-                                  PrintCoverage.light => 16.0,
-                                  PrintCoverage.medium => 30.0,
-                                  PrintCoverage.heavy => 54.0,
-                                },
-                                decoration: BoxDecoration(
-                                  color: AppPalette.gold.withValues(alpha: .7),
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      onTap: () => _update(spec.copyWith(printCoverage: coverage)),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'Faces printed',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              for (final faces in const [1, 2, 3, 4])
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: OptionCard(
-                      selected: spec.printFaces == faces,
-                      title: '$faces',
-                      subtitle: faces == 1 ? 'face' : 'faces',
-                      illustration: SizedBox(
-                        height: 28,
-                        child: Icon(
-                          Icons.crop_square,
-                          size: 18 + (faces * 2.0),
-                          color: spec.printFaces == faces
-                              ? AppPalette.gold
-                              : AppPalette.muted,
-                        ),
-                      ),
-                      onTap: () => _update(spec.copyWith(printFaces: faces)),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          if (belowMin)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppPalette.gold.withValues(alpha: .1),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppPalette.gold.withValues(alpha: .4)),
-                ),
-                child: Text(
-                  'Quantity is below the ${spec.printMethod.label} minimum (${methodSetting.minimumQuantity} pcs). '
-                  'A small-order premium (${_fmt(methodSetting.smallOrderPremiumPercent)}%) is applied. '
-                  'Rates are indicative - replace with your printer\'s quote in Settings.',
-                  style: const TextStyle(color: AppPalette.foreground, fontSize: 12),
-                ),
-              ),
-            ),
-          if (!methodSetting.enabled)
-            const Padding(
-              padding: EdgeInsets.only(top: 10),
-              child: Text(
-                'This print method is disabled in Settings.',
-                style: TextStyle(color: AppPalette.danger, fontSize: 12),
-              ),
-            ),
-        ],
       ],
     );
   }
