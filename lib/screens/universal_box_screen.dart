@@ -1,6 +1,11 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:decimal/decimal.dart';
+
+import '../domain/models/catalog_config.dart';
+import '../domain/models/money.dart';
+import '../domain/pricing/pricing_engine.dart';
 import '../models/box_spec.dart';
 import '../models/breakdown.dart';
 import '../models/enums.dart';
@@ -16,6 +21,7 @@ class UniversalBoxScreen extends StatelessWidget {
   final BoxSpec spec;
   final ValueChanged<BoxSpec> onSpecChanged;
   final AppSettings settings;
+  final CatalogConfig? catalogConfig;
   final CalculationResult? result;
   final String? error;
   final VoidCallback onCalculate;
@@ -26,6 +32,7 @@ class UniversalBoxScreen extends StatelessWidget {
     required this.spec,
     required this.onSpecChanged,
     required this.settings,
+    this.catalogConfig,
     required this.result,
     required this.error,
     required this.onCalculate,
@@ -181,22 +188,24 @@ class UniversalBoxScreen extends StatelessWidget {
   }
 
   Widget _colorCard(BuildContext context) {
+    final colors = [BoxColor.brown, BoxColor.white];
+    final selected = spec.color == BoxColor.red ? BoxColor.brown : spec.color;
     return BentoCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const SectionTitle(number: 3, title: 'Outer colour'),
+        const SectionTitle(number: 3, title: 'Paper'),
         _grid(context, [
-          for (final color in BoxColor.values)
+          for (final color in colors)
             OptionCard(
               illustration: BoxIllustration(switch (color) {
                 BoxColor.brown => IllustrationKind.boxBrown,
                 BoxColor.white => IllustrationKind.boxWhite,
-                BoxColor.red => IllustrationKind.boxRed,
+                BoxColor.red => IllustrationKind.boxBrown,
               }, width: 84, height: 64),
               title: color.label,
-              selected: spec.color == color,
+              selected: selected == color,
               onTap: () => _update(spec.copyWith(color: color)),
             ),
-        ], columns: 3),
+        ], columns: 2),
       ]),
     );
   }
@@ -268,145 +277,45 @@ class UniversalBoxScreen extends StatelessWidget {
 
   Widget _printCard(BuildContext context) {
     final c = context.colors;
-    final methodSetting = settings.printing.method(spec.printMethod);
-    final belowMin = spec.printMethod != PrintMethod.none &&
-        methodSetting.minimumQuantity > 0 &&
-        spec.quantity < methodSetting.minimumQuantity;
-
+    final rate = catalogConfig?.printRatePerSide.value ?? '2.00';
+    final sides = spec.printMethod == PrintMethod.none ? 0 : spec.printFaces.clamp(0, 4);
     return BentoCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const SectionTitle(
+        SectionTitle(
           number: 6,
           title: 'Printing',
-          hint: 'Optional. Rates are indicative - replace with your printer\'s quote in Settings.',
+          hint: '?$rate per printed side (admin-managed). Select how many sides are printed.',
         ),
         _grid(context, [
-          for (final method in PrintMethod.values)
+          for (final n in const [0, 1, 2, 3, 4])
             OptionCard(
-              selected: spec.printMethod == method,
-              title: method == PrintMethod.none ? 'None' : method.label,
-              subtitle: method == PrintMethod.none
-                  ? 'No print'
-                  : (settings.printing.method(method).enabled ? null : 'Disabled'),
+              selected: sides == n,
+              title: '$n',
+              subtitle: n == 1 ? 'side' : 'sides',
               illustration: SizedBox(
-                height: 44,
-                child: Icon(
-                  switch (method) {
-                    PrintMethod.none => Icons.block_outlined,
-                    PrintMethod.flexo => Icons.layers_outlined,
-                    PrintMethod.offsetLitho => Icons.photo_outlined,
-                    PrintMethod.digital => Icons.print_outlined,
-                  },
-                  color: spec.printMethod == method ? c.accent : c.muted,
-                  size: 28,
-                ),
+                height: 34,
+                child: Icon(n == 0 ? Icons.block_outlined : Icons.print_outlined, color: sides == n ? c.accent : c.muted, size: 26),
               ),
-              onTap: () {
-                final nextColours = method.usesColours ? spec.printColours : 1;
-                _update(spec.copyWith(printMethod: method, printColours: nextColours.clamp(1, 4)));
-              },
+              onTap: () => _update(spec.copyWith(
+                printMethod: n == 0 ? PrintMethod.none : PrintMethod.flexo,
+                printFaces: n == 0 ? 1 : n,
+                printColours: 1,
+              )),
             ),
-        ], columns: 2),
-        if (spec.printMethod != PrintMethod.none) ...[
-          const SizedBox(height: AppSpace.x16),
-          Text('Number of colours', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.text)),
-          const SizedBox(height: AppSpace.x8),
-          if (spec.printMethod.usesColours)
-            _grid(context, [
-              for (final n in const [1, 2, 3, 4])
-                OptionCard(
-                  selected: spec.printColours == n,
-                  title: '$n',
-                  subtitle: n == 1 ? 'colour' : 'colours',
-                  illustration: SizedBox(
-                    height: 28,
-                    child: Center(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: List.generate(n, (i) => Container(
-                          width: 10,
-                          height: 10,
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                          decoration: BoxDecoration(
-                            color: [c.accent, const Color(0xFF4EA1D3), const Color(0xFF6CC070), c.warning][i],
-                            shape: BoxShape.circle,
-                          ),
-                        )),
-                      ),
-                    ),
-                  ),
-                  onTap: () => _update(spec.copyWith(printColours: n)),
-                ),
-            ], columns: 4)
-          else
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpace.x12),
-              decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(AppRadius.control), border: Border.all(color: c.line)),
-              child: Text('Full colour (process print).', style: TextStyle(color: c.muted, fontSize: 12)),
-            ),
-          const SizedBox(height: AppSpace.x16),
-          Text('Print coverage', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.text)),
-          const SizedBox(height: AppSpace.x8),
-          _grid(context, [
-            for (final coverage in PrintCoverage.values)
-              OptionCard(
-                selected: spec.printCoverage == coverage,
-                title: coverage.label,
-                illustration: SizedBox(
-                  height: 34,
-                  child: Center(
-                    child: Container(
-                      width: 54,
-                      height: 24,
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), border: Border.all(color: c.line), color: c.surface2),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Container(
-                          width: switch (coverage) { PrintCoverage.light => 16.0, PrintCoverage.medium => 30.0, PrintCoverage.heavy => 54.0 },
-                          decoration: BoxDecoration(color: c.accent.withValues(alpha: .45), borderRadius: BorderRadius.circular(3)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                onTap: () => _update(spec.copyWith(printCoverage: coverage)),
-              ),
-          ], columns: 3),
-          const SizedBox(height: AppSpace.x16),
-          Text('Faces printed', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.text)),
-          const SizedBox(height: AppSpace.x8),
-          _grid(context, [
-            for (final faces in const [1, 2, 3, 4])
-              OptionCard(
-                selected: spec.printFaces == faces,
-                title: '$faces',
-                subtitle: faces == 1 ? 'face' : 'faces',
-                illustration: SizedBox(
-                  height: 28,
-                  child: Icon(Icons.crop_square, size: 18 + (faces * 2.0), color: spec.printFaces == faces ? c.accent : c.muted),
-                ),
-                onTap: () => _update(spec.copyWith(printFaces: faces)),
-              ),
-          ], columns: 4),
-          if (belowMin)
-            Container(
-              margin: const EdgeInsets.only(top: AppSpace.x12),
-              padding: const EdgeInsets.all(AppSpace.x12),
-              decoration: BoxDecoration(color: c.warning.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(AppRadius.control), border: Border.all(color: c.warning.withValues(alpha: 0.3))),
-              child: Text(
-                'Quantity is below the ${spec.printMethod.label} minimum (${methodSetting.minimumQuantity} pcs). A small-order premium (${_fmt(methodSetting.smallOrderPremiumPercent)}%) is applied. Rates are indicative - replace with your printer\'s quote in Settings.',
-                style: TextStyle(color: c.text, fontSize: 12),
-              ),
-            ),
-          if (!methodSetting.enabled)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpace.x12),
-              child: Text('This print method is disabled in Settings.', style: TextStyle(color: c.danger, fontSize: 12)),
-            ),
-        ],
+        ], columns: 5),
+        const SizedBox(height: AppSpace.x8),
+        Text(
+          nLabel(sides, rate),
+          style: TextStyle(color: c.muted, fontSize: 12),
+        ),
       ]),
     );
+  }
+
+  String nLabel(int sides, String rate) {
+    if (sides == 0) return 'No printing selected.';
+    final perBox = (double.tryParse(rate) ?? 2.0) * sides;
+    return 'Printing cost: ?${perBox.toStringAsFixed(2)} per box ($sides side${sides == 1 ? '' : 's'} ? ?$rate).';
   }
 
   Widget _orderCard(BuildContext context) {
@@ -442,9 +351,22 @@ class UniversalBoxScreen extends StatelessWidget {
 
   Widget _actionArea(BuildContext context) {
     final c = context.colors;
+    final quote = _domainQuote();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (quote != null)
+          BentoCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Instant price (estimate)', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Text('?${Money.format(quote.total)} total', style: Theme.of(context).textTheme.displaySmall?.copyWith(color: c.accent, fontFeatures: const [FontFeature.tabularFigures()])),
+              const SizedBox(height: 4),
+              Text('Includes printing ?${Money.format(quote.printCostTotal)} ? GST ?${Money.format(quote.gstAmount)} ? ${quote.quantity} pcs', style: TextStyle(color: c.muted, fontSize: 12)),
+              Text('Printed sides: ${quote.printedSides} @ ?${Money.format(quote.printRatePerSide)}/side', style: TextStyle(color: c.muted, fontSize: 12)),
+            ]),
+          ),
+        if (quote != null) const SizedBox(height: AppSpace.gap),
         SizedBox(
           height: 52,
           child: ElevatedButton(
@@ -462,7 +384,7 @@ class UniversalBoxScreen extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: AppSpace.x16),
           child: Text(
-            'Shape options other than RSC are coming next. All rates come from Settings - edit or reset them there.',
+            'Shape options other than RSC are coming next. Rates are managed by admin.',
             style: TextStyle(color: c.muted, fontSize: 12),
             textAlign: TextAlign.center,
           ),
@@ -470,9 +392,27 @@ class UniversalBoxScreen extends StatelessWidget {
       ],
     );
   }
-}
 
-String _fmt(double value) {
-  final text = value.toStringAsFixed(2);
-  return text.replaceAll(RegExp(r'\.?0+$'), '');
+  dynamic _domainQuote() {
+    final config = catalogConfig;
+    if (config == null) return null;
+    final sides = spec.printMethod == PrintMethod.none ? 0 : spec.printFaces.clamp(0, 4);
+    // Use engine result as base box subtotal when available; otherwise quick estimate from board area proxy.
+    final basePerBox = result == null
+        ? Decimal.parse('0')
+        : Money.dec((result!.priceBeforeGst / result!.quantity).toStringAsFixed(4));
+    // If no result yet, show a lightweight estimate using settings paper+conversion proxy via result-less fallback:
+    // fall back to 0 base and still show print/shipping math; better than duplicating full engine.
+    final base = result == null ? Decimal.parse('0') : basePerBox;
+    return PricingEngine.quote(PricingInput(
+      boxBaseCostPerBox: base,
+      quantity: spec.quantity,
+      printedSides: sides,
+      printRatePerSide: config.printRatePerSide.toDecimal(),
+      gstPercent: config.gstPercent.toDecimal(),
+      applyGstToShipping: config.applyGstToShipping,
+      shippingOrPorterTotal: config.defaultShippingOrPorter.toDecimal(),
+      weightPerBoxKg: result == null ? Decimal.zero : Money.dec(result!.weightPerBoxKg.toStringAsFixed(4)),
+    ));
+  }
 }

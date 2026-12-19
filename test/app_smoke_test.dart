@@ -24,6 +24,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(find.text('Universal Box'), findsOneWidget);
+    expect(find.text('Standard sizes'), findsWidgets);
 
     await tester.tap(find.byIcon(Icons.calculate_outlined));
     await tester.pump(const Duration(milliseconds: 100));
@@ -43,12 +44,8 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Paper prices (per kg)'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Reset everything to defaults'),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Reset everything to defaults'), findsOneWidget);
+    // Customer view: rates are admin-managed.
+    expect(find.text('Customer view'), findsOneWidget);
+    expect(find.textContaining('Rates and pricing are managed by admin'), findsOneWidget);
   });
 }
